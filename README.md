@@ -1,4 +1,17 @@
-# Blynx
+<h1 align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/blynx-lockup-color-dark.svg">
+    <img src="assets/blynx-lockup-color.svg" alt="Blynx: turn signal and brake controller" width="420">
+  </picture>
+</h1>
+
+<p align="center">
+  <a href="https://lewisfab.github.io/blynx/"><b>Open the setup page</b></a>
+  &nbsp;·&nbsp;
+  <a href="https://lewisfab.github.io/blynx/?demo"><b>Try the demo</b></a>
+  &nbsp;·&nbsp;
+  <a href="https://github.com/lewisfab/blynx/issues/new/choose">Report a problem</a>
+</p>
 
 Blynx is a turn signal and brake controller for kit cars and custom motorcycles:
 self-canceling turn signals, hazards, brake lights with a backup circuit, running lights and
@@ -10,6 +23,31 @@ lamp-out warnings, set up over USB.
 
 The page is one self-contained file (`index.html`): it loads nothing from the internet and talks
 to the controller directly over USB-C (Web Serial). You can also save it and open it offline.
+
+## Screenshots
+
+Quick setup walks through the vehicle, switches and lamps one step at a time:
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/setup-dark.png">
+  <img src="assets/setup-light.png" alt="Quick setup, step 1: choose a car or truck, or a motorcycle">
+</picture>
+
+All settings, with the controller's live status beside them:
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/settings-dark.png">
+  <img src="assets/settings-light.png" alt="All settings, with live inputs, outputs and faults">
+</picture>
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/phone-dark.png">
+    <img src="assets/phone-light.png" alt="The setup page on a phone" width="300">
+  </picture>
+</p>
+
+The screenshots are taken from the demo.
 
 ## Browser support
 
