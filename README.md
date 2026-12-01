@@ -5,6 +5,8 @@
   </picture>
 </h1>
 
+<h3 align="center">Forget your blinker. Blynx won’t.</h3>
+
 <p align="center">
   <a href="https://lewisfab.github.io/blynx/"><b>Open the setup page</b></a>
   &nbsp;·&nbsp;
@@ -16,8 +18,8 @@
 </p>
 
 Blynx is a turn signal and brake controller for kit cars and custom motorcycles:
-self-canceling turn signals, hazards, brake lights with a backup circuit, running lights and
-lamp-out warnings, set up over USB.
+turn signals that cancel themselves by distance (with a wheel-speed sensor) or by time, hazards,
+brake lights with a backup circuit, running lights and lamp-out warnings, set up over USB.
 
 **Setup page: https://lewisfab.github.io/blynx/**
 
