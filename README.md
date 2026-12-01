@@ -1,8 +1,6 @@
 <h1 align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="assets/blynx-lockup-color-dark.svg">
-    <img src="assets/blynx-lockup-color.svg" alt="Blynx: turn signal and brake controller" width="420">
-  </picture>
+  <img src="assets/blynx-lockup-color.svg#gh-light-mode-only" alt="Blynx: turn signal and brake controller" width="420">
+  <img src="assets/blynx-lockup-color-dark.svg#gh-dark-mode-only" alt="Blynx: turn signal and brake controller" width="420">
 </h1>
 
 <h3 align="center">Forget your blinker. Blynx won’t.</h3>
@@ -34,23 +32,17 @@ to the controller directly over USB-C (Web Serial). You can also save it and ope
 
 Quick setup walks through the vehicle, switches and lamps one step at a time:
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="assets/setup-dark.png">
-  <img src="assets/setup-light.png" alt="Quick setup, step 1: choose a car or truck, or a motorcycle">
-</picture>
+<img src="assets/setup-light.png#gh-light-mode-only" alt="Quick setup, step 1: choose a car or truck, or a motorcycle">
+  <img src="assets/setup-dark.png#gh-dark-mode-only" alt="Quick setup, step 1: choose a car or truck, or a motorcycle">
 
 All settings, with the controller's live status beside them:
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="assets/settings-dark.png">
-  <img src="assets/settings-light.png" alt="All settings, with live inputs, outputs and faults">
-</picture>
+<img src="assets/settings-light.png#gh-light-mode-only" alt="All settings, with live inputs, outputs and faults">
+  <img src="assets/settings-dark.png#gh-dark-mode-only" alt="All settings, with live inputs, outputs and faults">
 
 <p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="assets/phone-dark.png">
-    <img src="assets/phone-light.png" alt="The setup page on a phone" width="300">
-  </picture>
+  <img src="assets/phone-light.png#gh-light-mode-only" alt="The setup page on a phone" width="300">
+  <img src="assets/phone-dark.png#gh-dark-mode-only" alt="The setup page on a phone" width="300">
 </p>
 
 The screenshots are taken from the demo.
