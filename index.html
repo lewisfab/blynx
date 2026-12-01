@@ -462,7 +462,7 @@ input[type=number]::-webkit-inner-spin-button, input[type=number]::-webkit-outer
 .ctl .val, .wrow .val { min-width: 3.4em; text-align: right; font-variant-numeric: tabular-nums; font-weight: var(--fw-semi); }
 
 /* ---------------------------------------------------------------- live status, controller, fault log */
-.supply { display: grid; grid-template-columns: repeat(3, 1fr); border: var(--bw-control) solid var(--ink); border-radius: var(--r-1); overflow: hidden; margin: 6px 0; }
+.supply { display: grid; grid-template-columns: repeat(2, 1fr); border: var(--bw-control) solid var(--ink); border-radius: var(--r-1); overflow: hidden; margin: 6px 0; }
 .supply span { padding: 6px 4px; text-align: center; font-size: 12.5px; color: var(--ink2); }
 .supply span + span { border-left: var(--bw-control) solid var(--ink); }
 .supply span.cur { background: var(--ink); color: var(--bg); font-weight: var(--fw-semi); }
@@ -1111,7 +1111,7 @@ ol.steps li::before { content: counter(s); display: grid; place-items: center; w
 const SUPPORTED_MAJORS = [1];
 /* The page's version, shown in the footer. "dev" in the repository; tools/publish.ps1 writes
  * "<yyyy-mm-dd> <short commit hash>" into the copy it publishes (never into this file). */
-const PAGE_VERSION = "2026-11-27 d2ac8c7";
+const PAGE_VERSION = "2026-12-01 fc89c89";
 const LATEST_URL = "https://lewisfab.github.io/blynx/", SOURCE_URL = "https://github.com/lewisfab/blynx";
 const ISSUE_URL = SOURCE_URL + "/issues/new";
 const CH340 = { usbVendorId: 0x1A86, usbProductId: 0x7523 };
@@ -1223,7 +1223,7 @@ class DemoTransport {             // demo mode (?demo): a pretend controller ins
   }
   async close() { this.closed = true; clearInterval(this.timer); }
 }
-const DEMO_META = ["M switch.mode enum momentary|latching def=momentary", "M pol.left enum auto|12v|gnd def=auto", "M pol.right enum auto|12v|gnd def=auto", "M pol.haz enum auto|12v|gnd def=auto", "M pol.lights enum auto|12v|gnd def=auto", "M flash.rate int 60..120 def=90 unit=fpm", "M cancel.short int 1..20 def=5 unit=flashes", "M cancel.medium int 2..60 def=10 unit=s", "M cancel.long int 5..120 def=20 unit=s", "M run.mode enum off|both|rear|front def=both", "M run.source enum ign|lights def=lights", "M lamp.front enum bulb|led def=led", "M lamp.rear enum bulb|led def=led", "M lamp.brk enum bulb|led def=led", "M run.front gamma 0..30 def=26", "M run.rear gamma 0..30 def=26", "M fade.ms int 0..165 def=0 unit=ms step=5", "M rear.mode enum separate|combined def=combined", "M bulbout bool on|off def=on", "M party bool on|off def=off", "M wss.ppr int 0..100 def=0 unit=pulses/rev", "M wss.circ int 500..3000 def=2000 unit=mm", "M cancel.dist int 10..2000 def=150 unit=m", "M scale.on bool on|off def=off", "M scale.dmin int 10..2000 def=50 unit=m", "M scale.dmax int 10..2000 def=300 unit=m", "M scale.vlow int 0..200 def=20 unit=km/h", "M scale.vhigh int 1..250 def=100 unit=km/h", "M brake.flash bool on|off def=off", "M brake.flash_gap int 10..120 def=30 unit=s", "M brake.flash_min_speed int 0..80 def=30 unit=km/h", "M brk.fitted bool on|off def=on", "M cancel.latch_wss bool on|off def=off", "M fade.in_ms int 0..80 def=0 unit=ms step=5"];
+const DEMO_META = ["M switch.mode enum momentary|latching def=momentary", "M pol.left enum auto|12v|gnd def=auto", "M pol.right enum auto|12v|gnd def=auto", "M pol.lights enum auto|12v|gnd def=auto", "M flash.rate int 60..120 def=90 unit=fpm", "M cancel.short int 1..20 def=5 unit=flashes", "M cancel.medium int 2..60 def=10 unit=s", "M cancel.long int 5..120 def=20 unit=s", "M run.mode enum off|both|rear|front def=both", "M run.source enum ign|lights def=lights", "M lamp.front enum bulb|led def=led", "M lamp.rear enum bulb|led def=led", "M lamp.brk enum bulb|led def=led", "M run.front gamma 0..30 def=26", "M run.rear gamma 0..30 def=26", "M fade.ms int 0..165 def=0 unit=ms step=5", "M rear.mode enum separate|combined def=combined", "M bulbout bool on|off def=on", "M party bool on|off def=off", "M wss.ppr int 0..100 def=0 unit=pulses/rev", "M wss.circ int 500..3000 def=2000 unit=mm", "M cancel.dist int 10..2000 def=150 unit=m", "M scale.on bool on|off def=off", "M scale.dmin int 10..2000 def=50 unit=m", "M scale.dmax int 10..2000 def=300 unit=m", "M scale.vlow int 0..200 def=20 unit=km/h", "M scale.vhigh int 1..250 def=100 unit=km/h", "M brake.flash bool on|off def=off", "M brake.flash_gap int 10..120 def=30 unit=s", "M brake.flash_min_speed int 0..80 def=30 unit=km/h", "M brk.fitted bool on|off def=on", "M cancel.latch_wss bool on|off def=off", "M fade.in_ms int 0..80 def=0 unit=ms step=5"];
 const DEMO_GAMMA = "GAMMA 0 0 0 0 1 1 1 2 3 4 4 5 7 8 9 11 13 14 16 18 20 23 25 28 31 33 36 40 43 46 50 54 57 61 66 70 74 79 84 89 94 99 105 110 116 122 128 134 140 147 153 160 167 174 182 189 197 205 213 221 229 238 246 255";
 
 /* ------------------------------------------------------------------ the protocol */
@@ -1345,7 +1345,7 @@ const VALUE_LABEL = {
 function vlabel(key, val) { return VALUE_LABEL[key + ":" + val] || VALUE_LABEL[val] || val; }
 const lampWord = (x) => x === "bulb" ? "incandescent" : "LED";      // short form in sentences
 
-const HAZ_NOTE = "Hazards with the ignition off need a ground-switched HAZ button. A +12V-switched button works only with the ignition on.";
+const HAZ_NOTE = "The hazard button must switch to ground; a button to +12 V is not recognized. A switch with gold-plated contacts is recommended: only about 0.1 mA flows through it.";
 const FIELDS = {
   "switch.mode": { label: "Turn switch type", desc: () => "Momentary switch: springs back after each press (a self-centering lever, stalk or push buttons); each tap starts a signal that switches itself off. Latching switch: stays in position until you move it back; the signal follows it." },
   "flash.rate": { label: "Flash rate", unit: "/min", desc: () => "How many times a minute the turn signals flash, adjustable from 60 to 120 flashes per minute." },
@@ -1378,7 +1378,6 @@ const FIELDS = {
   "scale.vhigh": { label: "High speed", kind: "speed", desc: () => `From this speed (${unitWords("speed")}) the high-speed distance is used.` },
   "pol.left": { label: "Left turn switch (L)", desc: () => "How the left turn switch on the L pad is wired. Auto works with switches to +12 V and to ground." },
   "pol.right": { label: "Right turn switch (R)", desc: () => "How the right turn switch on the R pad is wired. Auto works with switches to +12 V and to ground." },
-  "pol.haz": { label: "Hazard button (HAZ)", desc: () => "How the hazard button on the HAZ pad is wired. " + HAZ_NOTE },
   "pol.lights": { label: "LIGHTS input", desc: () => "How the LIGHTS pad (running lights source) is wired. Auto works with +12 V and ground." },
   "fade.in_ms": { label: "Flash fade-in", unit: "ms", desc: () => "Each flash brightens smoothly over this many milliseconds at its start, like an incandescent lamp warming up; 0 switches on at once. Fade-in and fade-out together use at most half of each flash." },
   "fade.ms": { label: "Flash fade-out", unit: "ms", desc: () => "Each flash dims smoothly over this many milliseconds at its end, like an incandescent lamp; 0 is a plain on/off flash." },
@@ -1393,11 +1392,11 @@ const GROUPS = [
   { id: "lamps", title: "Lamps and lamp-out warning", keys: ["lamp.front", "lamp.rear", "run.front", "run.rear", "brk.fitted", "lamp.brk", "bulbout"] },
   { id: "wss", title: "Wheel speed sensor", keys: ["wss.on", "wss.circ", "wss.ppr", "cancel.dist", "cancel.latch_wss", "scale.on", "scale.dmin", "scale.dmax", "scale.vlow", "scale.vhigh"] },
   { id: "adv", title: "Advanced", advanced: true, keys: ["fade.in_ms", "fade.ms", "brake.flash", "brake.flash_gap", "brake.flash_min_speed", "party",
-    "pol.left", "pol.right", "pol.haz", "pol.lights"] },
+    "pol.left", "pol.right", "pol.lights"] },
 ];
 const PREVIEW = { "run.front": "front", "run.rear": "rear" };
 const NOTNOW = {
-  ign_off: "Turn the ignition on first.", no_12v: "Needs 12 V: the controller runs on USB power only.",
+  ign_off: "Turn the ignition on first.", no_12v: "Needs the ignition on: with the USB cable connected the lamps stay off while the ignition is off.",
   signal_active: "Not while a turn signal or the hazards are on.", moving: "Not while the vehicle is moving.",
   brake: "Not while the brake is pressed.",
 };
@@ -1413,8 +1412,7 @@ const LOG_TEXT = { LAMP_OPEN: "Lamp out", LAMP_SHORT: "Short circuit", NOBRK: "N
 const OUT_TEXT = { FL: "front left", FR: "front right", RL: "rear left", RR: "rear right", BRK: "brake (BRK)" };
 const BANDS = { g: "ground", o: "open", v: "+12 V" };
 const PWR_TEXT = {
-  usb: "USB power only: settings can be read, changed and saved; the lamps stay off and the preview needs 12 V and the ignition on.",
-  ignoff: "12 V present, ignition off: hazards only; the preview needs the ignition on.",
+  usb: "Ignition off: the lamps stay off while the USB cable is connected. Settings can be read, changed and saved; for the lamps and the preview, connect 12 V and turn the ignition on.",
 };
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -1931,7 +1929,6 @@ function fieldNotes(key) {                 // notes under a setting, only while 
   if (key === "brake.flash" && isOn("brake.flash")) n.push(["US lighting rules (FMVSS 108) require a steady third brake light on road vehicles.", "", FMVSS_LINK]);
   if (key === "cancel.latch_wss" && disabledReason(key)) n.push(["Only with a latching turn switch (Turn signals) and a wheel speed sensor.", "info"]);
   else if (key === "cancel.latch_wss" && isOn(key)) n.push(["After a stop, move the switch back to the center before signaling that way again.", "info"]);
-  if (key === "pol.haz") n.push([HAZ_NOTE, v("pol.haz") === "12v" ? "" : "info"]);       // config-spec: the page must say this
   if ((key === "run.front" || key === "run.rear") && disabledReason(key) === null &&
       v(key === "run.front" ? "lamp.front" : "lamp.rear") === "led")
     n.push(["LED lamps with built-in electronics may flicker or not dim: try Preview; if it looks wrong, turn the running lights off.", "info"]);
@@ -2105,9 +2102,9 @@ async function preview(pair, key) {
  * pictures. The vehicle itself is not a board setting: the page remembers it per serial number
  * only to pick pictures and skip the rear-lamps step on a motorcycle. */
 const VEHICLES = {
-  car: [["switch.mode", "momentary"], ["pol.haz", "auto"], ["rear.mode", "separate"], ["brk.fitted", "on"],
+  car: [["switch.mode", "momentary"], ["rear.mode", "separate"], ["brk.fitted", "on"],
     ["lamp.front", "led"], ["lamp.rear", "led"], ["lamp.brk", "led"], ["run.mode", "both"], ["run.source", "lights"]],
-  moto: [["switch.mode", "momentary"], ["pol.haz", "auto"], ["rear.mode", "separate"], ["brk.fitted", "on"],
+  moto: [["switch.mode", "momentary"], ["rear.mode", "separate"], ["brk.fitted", "on"],
     ["lamp.front", "led"], ["lamp.rear", "led"], ["lamp.brk", "led"], ["run.mode", "off"], ["run.source", "ign"]],
 };
 const moto = () => S.vehicle === "moto";
@@ -2141,8 +2138,8 @@ async function applyVehicle(val) {
   S.hazBtn = null; try { localStorage.removeItem(hazKey()); } catch (e) {}   // the hazard step starts on the vehicle's default
   if (S.wiz) S.wiz.applied = val;
 }
-/* the hazard step asks only whether there is a button (wired to ground) or none: the controller's HAZ input stays on
- * Auto either way (both are recognized), so the answer is not a board setting; the page remembers it per serial number
+/* the hazard step asks only whether there is a button (wired to ground) or none: HAZ is ground-switched and has no
+ * setting (config-spec rev 13), so the answer is not a board setting; the page remembers it per serial number
  * (like the vehicle) for the step and the review. A first run starts on the vehicle's default. */
 const HAZ_DEFAULT = { car: "gnd", moto: "none" };
 const hazKey = () => "tsc-hazbtn-" + (S.id && S.id.sn);
@@ -2152,7 +2149,7 @@ function hazAnswer() {
 }
 async function pickHaz(val) {
   S.hazBtn = val; try { localStorage.setItem(hazKey(), val); } catch (e) {}
-  await wizSet("pol.haz", "auto");
+  if (S.wiz) { S.wiz.msg = ""; renderWizard(); }
 }
 /* the brake question (user, 2026-11-22; the lighting is wired from scratch): the brake lights are either run by the
  * controller (on BRK) or powered straight from the brake switch (BRK unused). The board stores only brk.fitted: "yes" is
@@ -2454,7 +2451,7 @@ function renderWizard() {
     col.insertAdjacentHTML("beforeend", `<p class="after">Everything else keeps its usual value. You can fine-tune it later under all settings.</p>`);
     g.appendChild(col); body.appendChild(g);
   }
-  const need = { switch: "switch.mode", haz: "pol.haz", rear: "rear.mode", brk: "brk.fitted", lamps: "lamp.front", run: "run.mode", wss: "wss.ppr" }[step];
+  const need = { switch: "switch.mode", rear: "rear.mode", brk: "brk.fitted", lamps: "lamp.front", run: "run.mode", wss: "wss.ppr" }[step];
   if (need && !S.metaBy[need]) {               // a firmware without this setting: say so instead of dead cards
     for (const b of body.querySelectorAll(".choice")) b.disabled = true;
     S.wiz.msg = wizRefusal(need, {});
@@ -2501,7 +2498,7 @@ function renderStatus() {
   const kmh = +(s.spd || 0) / 10;
   const spd = imperial() ? [(kmh / 1.609344).toFixed(1), "mph"] : [kmh.toFixed(1), "km/h"];
   const flt = s.faults.length ? `<div class="flt">${s.faults.map((f) => `<span class="${f.startsWith("EE_") || f === "CONFLICT" ? "ee" : ""}">${icon("alert")}${esc(FLT_TEXT[f] || f)}</span>`).join("")}</div>` : "<span class='empty'>none</span>";
-  const sup = [["usb", "USB only"], ["ignoff", "12 V, ignition off"], ["ign", "12 V, ignition on"]];
+  const sup = [["usb", "Ignition off (lamps held off on USB)"], ["ign", "12 V, ignition on"]];
   b.innerHTML = `<div class="st-h">Supply</div><div class="supply">${sup.map(([k, t]) => `<span${s.pwr === k ? ' class="cur"' : ""}>${t}</span>`).join("")}</div>
     <dl class="kv"><dt>Logic supply</dt><dd>${vdd}</dd></dl>
     ${s.pwr === "usb" ? `<div class="note info" style="margin-top:8px">${icon("info")}<span>${esc(PWR_TEXT.usb)}</span></div>` : ""}
@@ -2944,7 +2941,7 @@ ${PADROW("FL, FR, RL, RR", "J2.1-J2.4", "Front left, front right, rear left, rea
 ${PADROW("BRK", "J2.5", "The brake lamps run by the controller: a third brake light with combined rear lamps, or all the brake lights with separate rear lamps or on a motorcycle (one wire on the pad, split in the harness). Their other side goes to ground. Unused if the brake switch powers the brake lights directly. " + wireNote("lamp"))}
 ${PADROW("L, R", "J3.1, J3.2", "Left and right turn switches. " + wireNote("input"))}
 ${PADROW("BRAKE", "J3.3", "The brake light switch: <b>switched +12 V only</b>. " + wireNote("input"))}
-${PADROW("HAZ", "J3.4", "Hazard button (optional). A button to ground also works with the ignition off. " + wireNote("input"))}
+${PADROW("HAZ", "J3.4", "Hazard button (optional), <b>switched to ground</b>; it works with the ignition on or off. A button to +12 V is not recognized. Use a switch with gold-plated contacts: only about 0.1 mA flows through it. " + wireNote("input"))}
 ${PADROW("LIGHTS", "J3.5", "Headlight or parking-light circuit (optional), for running lights. " + wireNote("input"))}
 ${PADROW("GND", "J3.6, between LIGHTS and WSS", "Ground for the switches and the wheel speed sensor. " + wireNote("input"))}
 ${PADROW("WSS", "J3.7", "Wheel speed sensor signal (optional). " + wireNote("input"))}
@@ -2963,16 +2960,15 @@ ${fig(art("lamp-states"), "How the lamps look in the drawings on this page and i
 <div class="two">${fig(wireSvg("input-to-12v"), "<b>Switched to +12 V:</b> the switch connects the input pad (here L) to +12 V from a fused +12 V feed, such as the ignition feed, so it needs no fuse of its own.", "swin")}
 ${fig(wireSvg("input-to-ground"), "<b>Switched to ground:</b> the switch connects the input pad (here L) to the GND pad or to chassis ground when on; a small current flows out of the pad through the switch to ground. Best for the hazard button, because it works with the ignition off.", "swin")}</div>
 <div class="note brake-rule" id="h-brake-rule" data-brake-rule>${icon("warn")}<span><b>BRAKE must be switched to +12 V. A brake switch to ground does not work: BRAKE senses only +12 V, and the brake light backup circuit is switched on directly by the +12 V from the brake switch.</b></span></div>
-<p data-input-tip>L, R and LIGHTS work either way, since the controller recognizes both. Switching them to ground is a little simpler to wire from scratch: each switch then needs only a ground, not a fused +12 V feed. HAZ: use ground if the hazards must work with the ignition off.</p>
+<p data-input-tip>L, R and LIGHTS work either way, since the controller recognizes both. Switching them to ground is a little simpler to wire from scratch: each switch then needs only a ground, not a fused +12 V feed. HAZ works only switched to ground.</p>
 <p>"Auto" recognizes both wirings. Set a fixed wiring under Advanced, Switch wiring, only if a switch reads wrongly.</p></section>
 
 <section id="h-switch"><h2>Turn switches and the hazard button</h2>
 <div class="two">${fig(art("car-latching"), "<b>Latching switch</b>: stays in position until you move it back (here a steering-column stalk that clicks into a notch). The signal flashes while the switch is on and stops when it returns to the middle. Use a hazard button for the hazards.")}
 ${fig(art("car-momentary"), "<b>Momentary switch</b>: springs back after each press (a self-centering lever, stalk or push buttons). On a steering-column stalk, up is right and down is left. A tap starts a signal that switches itself off after a number of flashes, a time or a distance. Tap the other way to cancel. Press left and right together for the hazards.")}
 ${fig(art("moto-push-buttons"), "<b>Momentary switch on a motorcycle</b> (the rider's view of the left grip): push R with the thumb for right, L for left. The buttons spring back.")}
-${fig(art("hazard-dash"), "<b>Hazard button</b> (optional, on HAZ): the button with the red triangle, usually in the middle of the dash. Wire it to switch to ground so the hazards also work with the ignition off.")}
-${fig(wireSvg("hazard-on-haz"), "<b>Hazard button on HAZ</b>: the button connects the HAZ pad to ground; then the hazards work with the ignition off too.")}
-${fig(art("hazard-to-12v"), "<b>Hazard button to +12 V</b>: also recognized (Auto). " + HAZ_NOTE, "haz-12v")}
+${fig(art("hazard-dash"), "<b>Hazard button</b> (optional, on HAZ): the button with the red triangle, usually in the middle of the dash. Wire it to switch to ground; a button to +12 V is not recognized.")}
+${fig(wireSvg("hazard-on-haz"), "<b>Hazard button on HAZ</b>: the button connects the HAZ pad to ground; the hazards then work with the ignition on or off. A button to +12 V is not recognized.")}
 ${fig(art("no-hazard-button"), "<b>No hazard button</b>: press left and right together to start the hazards.")}</div>
 <h3 id="h-cancel">How signals cancel</h3>
 <p class="brake-pause">Braking pauses the self-cancel. Stop with a signal on and it keeps flashing however long you wait; when you release the brake it carries on for at least 3 more seconds (or until the cancel distance is covered, with a wheel sensor). A short tap always gives its set number of flashes.</p></section>
@@ -3034,12 +3030,12 @@ ${padMap("moto", "The motorcycle example, pad by pad: each wire's number on the 
 <div class="tframe"><table><tr><th>What you see</th><th>What to check</th></tr>
 <tr><td>Connect shows no port</td><td>Another cable (some are charge-only), another USB port, the CH340 driver. Use Chrome or Edge.</td></tr>
 <tr><td>"The port is in use"</td><td>Close other serial programs and other tabs with this page.</td></tr>
-<tr><td>Lamps stay off during setup</td><td>The controller runs on USB power only: connect 12 V and turn the ignition on.</td></tr>
+<tr><td>Lamps stay off during setup</td><td>With the USB cable connected the lamps work only with the ignition on: connect 12 V and turn the ignition on.</td></tr>
 <tr><td>A side flashes twice as fast</td><td>A lamp on that side is out or badly connected (lamp-out warning). Check the lamp and its ground.</td></tr>
 <tr><td>"No lamp on the brake light output"</td><td>Check the BRK lamp and its wiring; small LED brake lamps may need the 82 &Omega; 5 W resistor across them; or turn off "Brake lamp on BRK".</td></tr>
 <tr data-brake-trouble><td>The brake shows "off" in Live status while pressed</td><td>BRAKE needs the brake switch to switch +12 V (with the ignition on). A brake switch to ground does not work.</td></tr>
 <tr><td>A switch does nothing</td><td>Live status shows each input: "open" means no signal. Check the wire and the switch wiring setting.</td></tr>
-<tr><td>Hazards don't work with the ignition off</td><td>The hazard button must switch to ground.</td></tr>
+<tr><td>Hazards don't work</td><td>The hazard button must switch to ground (a button to +12 V is not recognized). While the USB cable is connected they stay off until the ignition is on.</td></tr>
 <tr><td>Signals never cancel with a wheel sensor</td><td>Live status should count pulses while the wheel turns; check the sensor gap and its wires on WSS and GND.</td></tr>
 <tr><td>Running lights flicker</td><td>Some LED lamps with built-in electronics don't dim: lower the brightness or turn running lights off.</td></tr></table></div>
 <p class="stuck" id="h-stuck">Still stuck? <a data-report href="${ISSUE_URL}" target="_blank" rel="noopener">Report a problem</a> (opens GitHub; you'll need a free account).</p></section>
