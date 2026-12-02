@@ -1111,7 +1111,7 @@ ol.steps li::before { content: counter(s); display: grid; place-items: center; w
 const SUPPORTED_MAJORS = [1];
 /* The page's version, shown in the footer. "dev" in the repository; tools/publish.ps1 writes
  * "<yyyy-mm-dd> <short commit hash>" into the copy it publishes (never into this file). */
-const PAGE_VERSION = "2026-12-01 fc89c89";
+const PAGE_VERSION = "2026-12-01 c8d6313";
 const LATEST_URL = "https://lewisfab.github.io/blynx/", SOURCE_URL = "https://github.com/lewisfab/blynx";
 const ISSUE_URL = SOURCE_URL + "/issues/new";
 const CH340 = { usbVendorId: 0x1A86, usbProductId: 0x7523 };
@@ -1189,6 +1189,14 @@ class DemoTransport {             // demo mode (?demo): a pretend controller ins
     if (!DemoTransport.saved) DemoTransport.saved = Object.assign({}, this.def);   // kept while the page is open
     this.values = Object.assign({}, DemoTransport.saved);
   }
+  /* the fade caps as the firmware computes them (config-spec 2.3, rev 14): the fade-out the gap less 100 ms dark,
+   * at most 600; the fade-in the on-time less 50 ms at full brightness, at most 80; both in steps of 5 */
+  caps() {
+    const r = +this.values["flash.rate"], on = +this.values["flash.on"], d5 = (x) => x - x % 5;
+    const gap = Math.floor(600 * (100 - on) / r), onMs = Math.floor(600 * on / r);
+    return { "fade.ms": d5(Math.min(600, Math.max(0, gap - 100))), "fade.in_ms": d5(Math.min(80, Math.max(0, onMs - 50))) };
+  }
+  metaLines() { const c = this.caps(); return DEMO_META.map((l) => { const k = l.split(" ")[1]; return c[k] === undefined ? l : l.replace(/ 0\.\.\d+ /, ` 0..${c[k]} `); }); }
   reply(lines) { setTimeout(() => { if (!this.closed && this.onData) this.onData(lines.map((l) => l + "\r\n").join("")); }, 15); }
   status() {
     this.t += STREAM_MS;
@@ -1199,15 +1207,22 @@ class DemoTransport {             // demo mode (?demo): a pretend controller ins
     if (this.closed) throw new Error("closed");
     for (const c of text.split("\n").filter(Boolean)) {
       const [w, ...rest] = c.trim().split(" "), arg = rest.join(" ");
-      if (w === "ID") this.reply([`ID TSC hw=C fw=demo proto=1.0 ee=3 eestate=${DemoTransport.everSaved ? "ok" : "blank"} sn=DEMO0000000000000000 rst=por`, "OK"]);
+      if (w === "ID") this.reply([`ID TSC hw=C fw=demo proto=1.0 ee=5 eestate=${DemoTransport.everSaved ? "ok" : "blank"} sn=DEMO0000000000000000 rst=por`, "OK"]);
       else if (w === "GET") this.reply(Object.entries(this.values).map(([k, v]) => k + "=" + v).concat("OK"));
-      else if (w === "META") this.reply(DEMO_META.concat("OK"));
+      else if (w === "META") this.reply(this.metaLines().concat("OK"));
       else if (w === "GAMMA") this.reply([DEMO_GAMMA, "OK"]);
       else if (w === "SET") {
         const i = arg.indexOf("="), k = arg.slice(0, i), v = arg.slice(i + 1), m = this.meta.find((x) => x.key === k);
+        const max = m && (this.caps()[k] !== undefined ? this.caps()[k] : m.max);
         if (!m) this.reply(["ERR KEY " + k]);
-        else if (m.words ? !m.words.includes(v) : !/^\d+$/.test(v) || +v < m.min || +v > m.max) this.reply([`ERR RANGE ${k} ${m.range}`]);
-        else { this.values[k] = v; this.reply(["OK"]); }
+        else if (!m.words && /^\d+$/.test(v) && m.step > 1 && +v % m.step) this.reply([`ERR VALUE ${k}=${v}`]);
+        else if (m.words ? !m.words.includes(v) : !/^\d+$/.test(v) || +v < m.min || +v > max) this.reply([`ERR RANGE ${k} ${m.words ? m.range : m.min + ".." + max}`]);
+        else {
+          this.values[k] = v;
+          const cl = [];                      // a faster rate or a longer on-time: the fades to their new caps (OK CLAMP)
+          if (k === "flash.rate" || k === "flash.on") for (const [f, c] of Object.entries(this.caps())) if (+this.values[f] > c) { this.values[f] = String(c); cl.push(`${f}=${c}`); }
+          this.reply([cl.length ? "OK CLAMP " + cl.join(" ") : "OK"]);
+        }
       }
       else if (w === "SAVE") { DemoTransport.saved = Object.assign({}, this.values); DemoTransport.everSaved = true; this.reply(["OK SAVED"]); }
       else if (w === "REVERT") { this.values = Object.assign({}, DemoTransport.saved); this.reply(["OK"]); }
@@ -1223,7 +1238,7 @@ class DemoTransport {             // demo mode (?demo): a pretend controller ins
   }
   async close() { this.closed = true; clearInterval(this.timer); }
 }
-const DEMO_META = ["M switch.mode enum momentary|latching def=momentary", "M pol.left enum auto|12v|gnd def=auto", "M pol.right enum auto|12v|gnd def=auto", "M pol.lights enum auto|12v|gnd def=auto", "M flash.rate int 60..120 def=90 unit=fpm", "M cancel.short int 1..20 def=5 unit=flashes", "M cancel.medium int 2..60 def=10 unit=s", "M cancel.long int 5..120 def=20 unit=s", "M run.mode enum off|both|rear|front def=both", "M run.source enum ign|lights def=lights", "M lamp.front enum bulb|led def=led", "M lamp.rear enum bulb|led def=led", "M lamp.brk enum bulb|led def=led", "M run.front gamma 0..30 def=26", "M run.rear gamma 0..30 def=26", "M fade.ms int 0..165 def=0 unit=ms step=5", "M rear.mode enum separate|combined def=combined", "M bulbout bool on|off def=on", "M party bool on|off def=off", "M wss.ppr int 0..100 def=0 unit=pulses/rev", "M wss.circ int 500..3000 def=2000 unit=mm", "M cancel.dist int 10..2000 def=150 unit=m", "M scale.on bool on|off def=off", "M scale.dmin int 10..2000 def=50 unit=m", "M scale.dmax int 10..2000 def=300 unit=m", "M scale.vlow int 0..200 def=20 unit=km/h", "M scale.vhigh int 1..250 def=100 unit=km/h", "M brake.flash bool on|off def=off", "M brake.flash_gap int 10..120 def=30 unit=s", "M brake.flash_min_speed int 0..80 def=30 unit=km/h", "M brk.fitted bool on|off def=on", "M cancel.latch_wss bool on|off def=off", "M fade.in_ms int 0..80 def=0 unit=ms step=5"];
+const DEMO_META = ["M switch.mode enum momentary|latching def=momentary", "M pol.left enum auto|12v|gnd def=auto", "M pol.right enum auto|12v|gnd def=auto", "M pol.lights enum auto|12v|gnd def=auto", "M flash.rate int 60..120 def=90 unit=fpm", "M cancel.short int 1..20 def=5 unit=flashes", "M cancel.medium int 2..60 def=10 unit=s", "M cancel.long int 5..120 def=20 unit=s", "M run.mode enum off|both|rear|front def=both", "M run.source enum ign|lights def=lights", "M lamp.front enum bulb|led def=led", "M lamp.rear enum bulb|led def=led", "M lamp.brk enum bulb|led def=led", "M run.front gamma 0..30 def=26", "M run.rear gamma 0..30 def=26", "M fade.ms int 0..230 def=0 unit=ms step=5", "M rear.mode enum separate|combined def=combined", "M bulbout bool on|off def=on", "M party bool on|off def=off", "M wss.ppr int 0..100 def=0 unit=pulses/rev", "M wss.circ int 500..3000 def=2000 unit=mm", "M cancel.dist int 10..2000 def=150 unit=m", "M scale.on bool on|off def=off", "M scale.dmin int 10..2000 def=50 unit=m", "M scale.dmax int 10..2000 def=300 unit=m", "M scale.vlow int 0..200 def=20 unit=km/h", "M scale.vhigh int 1..250 def=100 unit=km/h", "M brake.flash bool on|off def=off", "M brake.flash_gap int 10..120 def=30 unit=s", "M brake.flash_min_speed int 0..80 def=30 unit=km/h", "M brk.fitted bool on|off def=on", "M cancel.latch_wss bool on|off def=off", "M fade.in_ms int 0..80 def=0 unit=ms step=5", "M cancel.manual enum opposite|same|either def=opposite", "M flash.on int 30..50 def=50 unit=% step=5"];
 const DEMO_GAMMA = "GAMMA 0 0 0 0 1 1 1 2 3 4 4 5 7 8 9 11 13 14 16 18 20 23 25 28 31 33 36 40 43 46 50 54 57 61 66 70 74 79 84 89 94 99 105 110 116 122 128 134 140 147 153 160 167 174 182 189 197 205 213 221 229 238 246 255";
 
 /* ------------------------------------------------------------------ the protocol */
@@ -1341,6 +1356,7 @@ const VALUE_LABEL = {
   front: "Front only", ign: "With the ignition", lights: "With the LIGHTS input", bulb: "Incandescent", led: "LED",
   separate: "Separate (amber)", combined: "Combined (red)",
   "run.mode:off": "Off",
+  "cancel.manual:opposite": "Tap the opposite side", "cancel.manual:same": "Tap the same side again", "cancel.manual:either": "Tap either side",
 };
 function vlabel(key, val) { return VALUE_LABEL[key + ":" + val] || VALUE_LABEL[val] || val; }
 const lampWord = (x) => x === "bulb" ? "incandescent" : "LED";      // short form in sentences
@@ -1348,7 +1364,9 @@ const lampWord = (x) => x === "bulb" ? "incandescent" : "LED";      // short for
 const HAZ_NOTE = "The hazard button must switch to ground; a button to +12 V is not recognized. A switch with gold-plated contacts is recommended: only about 0.1 mA flows through it.";
 const FIELDS = {
   "switch.mode": { label: "Turn switch type", desc: () => "Momentary switch: springs back after each press (a self-centering lever, stalk or push buttons); each tap starts a signal that switches itself off. Latching switch: stays in position until you move it back; the signal follows it." },
+  "cancel.manual": { label: "Manual cancel", desc: () => "Which tap cancels a signal by hand with a momentary switch. Tap the opposite side: cancels without signaling the other way; tapping the same side again restarts the count. Tap the same side again: cancels; tapping the other side switches straight over. Tap either side: any tap cancels. The signal stops at the end of the current flash, and both sides together still start the hazards." },
   "flash.rate": { label: "Flash rate", unit: "/min", desc: () => "How many times a minute the turn signals flash, adjustable from 60 to 120 flashes per minute." },
+  "flash.on": { label: "On-time", unit: "%", desc: () => "How much of each flash the lamp is lit, from 30 to 50 %; the rest is the dark gap between flashes. 50 % is an even on and off." },
   "cancel.short": { label: "Quick tap: number of flashes", desc: () => "A quick tap (under 0.4 seconds) gives a short signal of this many flashes, with or without a wheel sensor." },
   "cancel.medium": { label: "Normal press: switch off after", unit: "s", desc: () => wssOn()
       ? "A normal press (0.4 to 1.5 seconds) switches the signal off after the cancel distance. Until the first wheel pulse arrives it switches off after this many seconds instead. Paused while braking; at least 3 s remain after the brake is released."
@@ -1379,15 +1397,15 @@ const FIELDS = {
   "pol.left": { label: "Left turn switch (L)", desc: () => "How the left turn switch on the L pad is wired. Auto works with switches to +12 V and to ground." },
   "pol.right": { label: "Right turn switch (R)", desc: () => "How the right turn switch on the R pad is wired. Auto works with switches to +12 V and to ground." },
   "pol.lights": { label: "LIGHTS input", desc: () => "How the LIGHTS pad (running lights source) is wired. Auto works with +12 V and ground." },
-  "fade.in_ms": { label: "Flash fade-in", unit: "ms", desc: () => "Each flash brightens smoothly over this many milliseconds at its start, like an incandescent lamp warming up; 0 switches on at once. Fade-in and fade-out together use at most half of each flash." },
-  "fade.ms": { label: "Flash fade-out", unit: "ms", desc: () => "Each flash dims smoothly over this many milliseconds at its end, like an incandescent lamp; 0 is a plain on/off flash." },
+  "fade.in_ms": { label: "Flash fade-in", unit: "ms", desc: () => "Each flash brightens smoothly over this many milliseconds at its start, like an incandescent lamp warming up; 0 switches on at once. Up to 80 ms, inside the on-time." },
+  "fade.ms": { label: "Flash fade-out", unit: "ms", desc: () => "After each flash the lamp dims smoothly over this many milliseconds into the dark gap, like the afterglow of an incandescent lamp; 0 is a plain on/off flash. The longest fade-out depends on the flash rate and on-time: at least 100 ms of every gap stays dark." },
   "brake.flash": { label: "Flash the third brake light first", desc: () => "On a brake press the BRK lamp flashes four times quickly, then stays on. Off-road feature. Off by default." },
   "brake.flash_gap": { label: "Minimum time between flash bursts", unit: "s", desc: () => "After a burst, the next brake press gives a steady light until this many seconds have passed." },
   "brake.flash_min_speed": { label: "Minimum speed for a flash burst", kind: "speed", desc: () => `With a wheel sensor, bursts only happen at or above this speed (${unitWords("speed")}).` },
   "party": { label: "Allow party mode", desc: () => "Allows light patterns on the turn lamps, started by a tap sequence (L R L R L L R R) with the ignition on and standing still. Off-road feature. Off by default." },
 };
 const GROUPS = [
-  { id: "turn", title: "Turn signals", keys: ["switch.mode", "flash.rate", "cancel.short", "cancel.medium", "cancel.long"] },
+  { id: "turn", title: "Turn signals", keys: ["switch.mode", "cancel.manual", "flash.rate", "flash.on", "cancel.short", "cancel.medium", "cancel.long"] },
   { id: "rear", title: "Rear lamps and running lights", keys: ["rear.mode", "run.mode", "run.source"] },
   { id: "lamps", title: "Lamps and lamp-out warning", keys: ["lamp.front", "lamp.rear", "run.front", "run.rear", "brk.fitted", "lamp.brk", "bulbout"] },
   { id: "wss", title: "Wheel speed sensor", keys: ["wss.on", "wss.circ", "wss.ppr", "cancel.dist", "cancel.latch_wss", "scale.on", "scale.dmin", "scale.dmax", "scale.vlow", "scale.vhigh"] },
@@ -1591,16 +1609,28 @@ function ask(title, text, buttons) {
     d.showModal();
   });
 }
+/* a number setting whose range in force has no room (max at or below min, e.g. "0..0" from an older firmware whose
+ * fade-in and fade-out shared one limit): a plain reason instead of "0-0", naming the setting that uses the room */
+const NO_ROOM = {
+  "fade.in_ms": "No room for a fade-in right now: the flash fade-out is using all of the fade time this controller allows. Shorten the flash fade-out first (updated firmware gives the fade-in its own limit).",
+  "fade.ms": "No room for a fade-out right now: the flash fade-in is using all of the fade time this controller allows. Shorten the flash fade-in first (updated firmware gives the fade-out its own limit).",
+};
+function noRoom(key) {
+  const m = S.metaBy[key];
+  if (!m || m.min === undefined || m.words || m.max > m.min) return null;
+  return NO_ROOM[key] || `${(FIELDS[key] || {}).label || key} can't be changed right now: another setting is using all of its room.`;
+}
+const acceptsText = (key) => noRoom(key) || `The controller accepts ${rangeText(key)}.`;
 function rangeText(key) {
   const m = S.metaBy[key], f = FIELDS[key] || {};
-  if (!m || m.min === undefined) return "";
+  if (!m || m.min === undefined || noRoom(key)) return "";
   if (f.kind) { const [a, b] = dispRange(f.kind, m.min, m.max); return `${a}-${b} ${unitShort(f.kind)}`; }
   return `${m.min}-${m.max}${f.unit ? " " + f.unit : ""}`;
 }
 function friendlyErr(final, key) {
   const t = final.split(" "), code = t[1];
   if (code === "RANGE" && final.includes("cancel.short<=")) return "The times must stay in order: quick tap ≤ normal press ≤ long press. Change the longer one first.";
-  if (code === "RANGE") return `The controller only accepts ${rangeText(key) || t[3] || ""}.`;
+  if (code === "RANGE") return noRoom(key) || (/^(\d+)\.\.\1$/.test(t[3] || "") && NO_ROOM[key]) || `The controller only accepts ${rangeText(key) || t[3] || ""}.`;
   if (code === "VALUE") return "The controller did not accept this value.";
   if (code === "KEY") return "This controller does not have this setting.";
   if (code === "NOTNOW") return NOTNOW[t[2]] || "Not possible right now.";
@@ -1901,7 +1931,7 @@ const SUB_OF = { "brake.flash_gap": "brake.flash", "brake.flash_min_speed": "bra
   "scale.dmin": "scale.on", "scale.dmax": "scale.on", "scale.vlow": "scale.on", "scale.vhigh": "scale.on" };
 /* which settings apply now: grayed with the reason in the group note */
 function disabledReason(key) {
-  if (/^cancel\.(short|medium|long)$/.test(key) && v("switch.mode") === "latching") return "latching";
+  if (/^cancel\.(short|medium|long|manual)$/.test(key) && v("switch.mode") === "latching") return "latching";
   if (["wss.circ", "wss.ppr", "cancel.dist", "scale.on", "scale.dmin", "scale.dmax", "scale.vlow", "scale.vhigh"].includes(key) && !wssOn()) return "nowss";
   if (["scale.dmin", "scale.dmax", "scale.vlow", "scale.vhigh"].includes(key) && !isOn("scale.on")) return "noscale";
   if (key === "cancel.dist" && isOn("scale.on")) return "scale";
@@ -1926,6 +1956,9 @@ const FMVSS_URL = "https://www.ecfr.gov/current/title-49/subtitle-B/chapter-V/pa
 const FMVSS_LINK = ["49 CFR 571.108, S7.9.5 and Table I-a", FMVSS_URL];
 function fieldNotes(key) {                 // notes under a setting, only while they apply: [text, class, [link text, url]]
   const n = [];
+  if (key === "cancel.manual" && disabledReason(key)) n.push(["Only with a momentary switch: with a latching switch the signal follows the switch.", "info"]);
+  if (key === "flash.on") n.push(["A shorter on-time leaves a longer gap for the fade-out.", "info"]);
+  const nr = noRoom(key); if (nr) n.push([nr, ""]);
   if (key === "brake.flash" && isOn("brake.flash")) n.push(["US lighting rules (FMVSS 108) require a steady third brake light on road vehicles.", "", FMVSS_LINK]);
   if (key === "cancel.latch_wss" && disabledReason(key)) n.push(["Only with a latching turn switch (Turn signals) and a wheel speed sensor.", "info"]);
   else if (key === "cancel.latch_wss" && isOn(key)) n.push(["After a stop, move the switch back to the center before signaling that way again.", "info"]);
@@ -2008,7 +2041,7 @@ function clientCheck(key, val) {
   if (m.words) return m.words.includes(val) ? null : "Choose one of the listed values.";
   if (!/^\d+$/.test(val)) return "Enter a whole number.";
   const n = +val;
-  if (n < m.min || n > m.max) return `The controller accepts ${rangeText(key)}.`;
+  if (n < m.min || n > m.max) return acceptsText(key);
   if (m.step > 1 && n % m.step) return `Use steps of ${m.step}.`;
   const vv = Object.assign({}, S.values, { [key]: val });
   if (["flash.rate", "cancel.short", "cancel.medium", "cancel.long"].includes(key) && vv["cancel.short"] !== undefined) {
@@ -2023,7 +2056,7 @@ function displayCheck(key, text) {       // an entry in display units: null if t
   if (!/^\d+(\.\d+)?$/.test(text)) return "Enter a number.";
   if (kind) {
     const [a, b] = dispRange(kind, m.min, m.max), x = +text;
-    if (x < a || x > b) return `The controller accepts ${a}-${b} ${unitShort(kind)}.`;
+    if (x < a || x > b) return noRoom(key) || `The controller accepts ${a}-${b} ${unitShort(kind)}.`;
     return clientCheck(key, String(toMetric(kind, x)));
   }
   return clientCheck(key, text);
@@ -2061,8 +2094,10 @@ async function commit(key, val, opts = {}) {
     const cl = parseKv(r.final.split(" ").slice(2));
     for (const [k, x] of Object.entries(cl)) S.values[k] = x;
     note = "Also changed to stay within the limits: " + Object.entries(cl).map(([k, x]) => `${(FIELDS[k] || {}).label || k} ${showValue(k, x)}`).join(", ") + ".";
+    if ((key === "flash.rate" || key === "flash.on") && Object.keys(cl).some((k) => /^fade\./.test(k)))
+      note += ` ${key === "flash.on" ? "A longer on-time" : "A faster flash rate"} leaves a shorter dark gap between flashes, and at least 100 ms of it stays dark, so the fade had to be shortened to fit.`;
   }
-  if (r.final.startsWith("OK CLAMP") || /^(lamp\.|flash\.rate|fade\.)/.test(key)) await loadMeta();   // fade-in and fade-out share one cap
+  if (r.final.startsWith("OK CLAMP") || /^(lamp\.|flash\.|fade\.)/.test(key)) await loadMeta();   // the fade limits follow the flash rate and on-time
   syncEdits();
   if (key === "wss.ppr") rememberPpr();
   refreshFields(); if (S.wiz) renderWizard();
@@ -2270,6 +2305,14 @@ function wizValidate() {
 /* a step can be jumped to when it is behind the current one, already reached in this run, or on a re-run (every step
  * already has the board's answer) */
 const wizReached = (i) => !S.wiz.first || i <= S.wiz.max;
+/* leaving a step forward (Next or a step button) records the card shown as selected exactly as if it had been clicked,
+ * where that answer is not stored yet: the vehicle and the hazard button live only in the page (per serial number), so a
+ * re-run that never clicked them would otherwise say "not chosen". The other steps show the board's own values, which are
+ * already recorded. */
+async function wizRecord(st) {
+  if (st === "vehicle" && !S.vehicle) await pickVehicle("car");                 // the card shown selected: the first one
+  if (st === "haz" && !S.hazBtn) await pickHaz(hazAnswer());
+}
 /* go to step i: the same as pressing Next or Back that many times would do on leaving this step (Next: the wheel-sensor
  * check, the vehicle presets on a first run; Back: nothing sent, typed numbers kept) */
 async function wizGo(i, focus) {
@@ -2280,6 +2323,8 @@ async function wizGo(i, focus) {
     if (!wizReached(i) && i !== cur + 1) return;      // Next always; a step button only up to the furthest reached
     if (steps[cur] === "wss" && wssBad()) { wizValidate(); return; }
     if (steps[cur] === "vehicle" && presetsDue(S.vehicle || "car")) { await pickVehicle(S.vehicle || "car"); }
+    if (!S.wiz) return;
+    await wizRecord(steps[cur]);
     if (!S.wiz) return;
   }
   S.wiz.step = i; S.wiz.max = Math.max(S.wiz.max, i); S.wiz.msg = ""; renderWizard();
@@ -2965,13 +3010,14 @@ ${fig(wireSvg("input-to-ground"), "<b>Switched to ground:</b> the switch connect
 
 <section id="h-switch"><h2>Turn switches and the hazard button</h2>
 <div class="two">${fig(art("car-latching"), "<b>Latching switch</b>: stays in position until you move it back (here a steering-column stalk that clicks into a notch). The signal flashes while the switch is on and stops when it returns to the middle. Use a hazard button for the hazards.")}
-${fig(art("car-momentary"), "<b>Momentary switch</b>: springs back after each press (a self-centering lever, stalk or push buttons). On a steering-column stalk, up is right and down is left. A tap starts a signal that switches itself off after a number of flashes, a time or a distance. Tap the other way to cancel. Press left and right together for the hazards.")}
+${fig(art("car-momentary"), "<b>Momentary switch</b>: springs back after each press (a self-centering lever, stalk or push buttons). On a steering-column stalk, up is right and down is left. A tap starts a signal that switches itself off after a number of flashes, a time or a distance. Tap the other way to cancel (or as set under Manual cancel). Press left and right together for the hazards.")}
 ${fig(art("moto-push-buttons"), "<b>Momentary switch on a motorcycle</b> (the rider's view of the left grip): push R with the thumb for right, L for left. The buttons spring back.")}
 ${fig(art("hazard-dash"), "<b>Hazard button</b> (optional, on HAZ): the button with the red triangle, usually in the middle of the dash. Wire it to switch to ground; a button to +12 V is not recognized.")}
 ${fig(wireSvg("hazard-on-haz"), "<b>Hazard button on HAZ</b>: the button connects the HAZ pad to ground; the hazards then work with the ignition on or off. A button to +12 V is not recognized.")}
 ${fig(art("no-hazard-button"), "<b>No hazard button</b>: press left and right together to start the hazards.")}</div>
 <h3 id="h-cancel">How signals cancel</h3>
-<p class="brake-pause">Braking pauses the self-cancel. Stop with a signal on and it keeps flashing however long you wait; when you release the brake it carries on for at least 3 more seconds (or until the cancel distance is covered, with a wheel sensor). A short tap always gives its set number of flashes.</p></section>
+<p class="brake-pause">Braking pauses the self-cancel. Stop with a signal on and it keeps flashing however long you wait; when you release the brake it carries on for at least 3 more seconds (or until the cancel distance is covered, with a wheel sensor). A short tap always gives its set number of flashes.</p>
+<p class="manual-cancel">To cancel by hand with a momentary switch, tap it. <b>Manual cancel</b> (all settings, Turn signals) sets which tap does it: <b>Tap the opposite side</b> (the usual choice) cancels without signaling the other way, and tapping the same side again restarts the count; <b>Tap the same side again</b> cancels, and tapping the other side switches straight over; <b>Tap either side</b> cancels whichever side you tap. The signal stops at the end of the current flash, and tapping both sides together still starts the hazards. A latching switch ignores this setting.</p></section>
 
 <section id="h-rear"><h2>Separate or combined rear lamps</h2>
 <div class="two">${fig(carRear({ mode: "separate", turn: "flash", chmsl: "fit" }, "Car from behind, separate amber indicators: the left one flashing"), "<b>Separate</b>: amber rear indicators on RL/RR that only flash; the red tail and brake lamps are separate (the brake lights on BRK, or powered directly by the brake switch).")}
@@ -3222,7 +3268,7 @@ function setupFooter() {
     if (/^h-[\w-]+$/.test(hash) && document.querySelector("#viewHelp #" + hash)) goHelpAt(hash);
     else if (hash === "instructions") { S.view = "help"; render(); window.scrollTo(0, 0); tocUpdate(); } };
   hashGo(); window.addEventListener("hashchange", hashGo);
-  window.__tsc = { S, commit, setRaw: (k, x) => commit(k, String(x), { nocheck: true }), startWizard, hazAnswer, brkAnswer };
+  window.__tsc = { S, commit, setRaw: (k, x) => commit(k, String(x), { nocheck: true }), startWizard, hazAnswer, brkAnswer, friendlyErr, refreshFields };
 })();
 </script>
 </body>
