@@ -1111,7 +1111,7 @@ ol.steps li::before { content: counter(s); display: grid; place-items: center; w
 const SUPPORTED_MAJORS = [1];
 /* The page's version, shown in the footer. "dev" in the repository; tools/publish.ps1 writes
  * "<yyyy-mm-dd> <short commit hash>" into the copy it publishes (never into this file). */
-const PAGE_VERSION = "2026-12-03 2ca8875";
+const PAGE_VERSION = "2026-12-03 2fc6f72";
 const LATEST_URL = "https://lewisfab.github.io/blynx/", SOURCE_URL = "https://github.com/lewisfab/blynx";
 const ISSUE_URL = SOURCE_URL + "/issues/new";
 const CH340 = { usbVendorId: 0x1A86, usbProductId: 0x7523 };
@@ -1207,7 +1207,7 @@ class DemoTransport {             // demo mode (?demo): a pretend controller ins
     if (this.closed) throw new Error("closed");
     for (const c of text.split("\n").filter(Boolean)) {
       const [w, ...rest] = c.trim().split(" "), arg = rest.join(" ");
-      if (w === "ID") this.reply([`ID TSC hw=C fw=demo proto=1.0 ee=5 eestate=${DemoTransport.everSaved ? "ok" : "blank"} sn=DEMO0000000000000000 rst=por`, "OK"]);
+      if (w === "ID") this.reply([`ID TSC hw=C fw=demo proto=1.0 ee=6 eestate=${DemoTransport.everSaved ? "ok" : "blank"} sn=DEMO0000000000000000 rst=por`, "OK"]);
       else if (w === "GET") this.reply(Object.entries(this.values).map(([k, v]) => k + "=" + v).concat("OK"));
       else if (w === "META") this.reply(this.metaLines().concat("OK"));
       else if (w === "GAMMA") this.reply([DEMO_GAMMA, "OK"]);
@@ -1238,7 +1238,7 @@ class DemoTransport {             // demo mode (?demo): a pretend controller ins
   }
   async close() { this.closed = true; clearInterval(this.timer); }
 }
-const DEMO_META = ["M switch.mode enum momentary|latching def=momentary", "M pol.left enum auto|12v|gnd def=auto", "M pol.right enum auto|12v|gnd def=auto", "M pol.lights enum auto|12v|gnd def=auto", "M flash.rate int 60..120 def=90 unit=fpm", "M cancel.short int 1..20 def=5 unit=flashes", "M cancel.medium int 2..60 def=10 unit=s", "M cancel.long int 5..120 def=20 unit=s", "M run.mode enum off|both|rear|front def=both", "M run.source enum ign|lights def=lights", "M lamp.front enum bulb|led def=led", "M lamp.rear enum bulb|led def=led", "M lamp.brk enum bulb|led def=led", "M run.front gamma 0..30 def=26", "M run.rear gamma 0..30 def=26", "M fade.ms int 0..180 def=0 unit=ms step=5", "M rear.mode enum separate|combined def=combined", "M bulbout bool on|off def=on", "M party bool on|off def=off", "M wss.ppr int 0..100 def=0 unit=pulses/rev", "M wss.circ int 500..3000 def=2000 unit=mm", "M cancel.dist int 10..2000 def=150 unit=m", "M scale.on bool on|off def=off", "M scale.dmin int 10..2000 def=50 unit=m", "M scale.dmax int 10..2000 def=300 unit=m", "M scale.vlow int 0..200 def=20 unit=km/h", "M scale.vhigh int 1..250 def=100 unit=km/h", "M brake.flash bool on|off def=off", "M brake.flash_gap int 10..120 def=30 unit=s", "M brake.flash_min_speed int 0..80 def=30 unit=km/h", "M brk.fitted bool on|off def=on", "M cancel.latch_wss bool on|off def=off", "M fade.in_ms int 0..80 def=0 unit=ms step=5", "M cancel.manual enum opposite|same|either def=opposite", "M flash.on int 30..50 def=50 unit=% step=5"];
+const DEMO_META = ["M switch.mode enum momentary|latching def=momentary", "M pol.left enum auto|12v|gnd def=auto", "M pol.right enum auto|12v|gnd def=auto", "M pol.lights enum auto|12v|gnd def=auto", "M flash.rate int 60..120 def=90 unit=fpm", "M cancel.short int 1..20 def=5 unit=flashes", "M cancel.medium int 2..60 def=10 unit=s", "M cancel.long int 5..120 def=20 unit=s", "M run.mode enum off|both|rear|front def=both", "M run.source enum ign|lights def=lights", "M lamp.front enum bulb|led def=led", "M lamp.rear enum bulb|led def=led", "M lamp.brk enum bulb|led def=led", "M run.front gamma 0..30 def=26", "M run.rear gamma 0..30 def=26", "M fade.ms int 0..180 def=0 unit=ms step=5", "M rear.mode enum separate|combined def=combined", "M bulbout bool on|off def=on", "M party bool on|off def=off", "M wss.ppr int 0..100 def=0 unit=pulses/rev", "M wss.circ int 500..3000 def=2000 unit=mm", "M cancel.dist int 10..2000 def=150 unit=m", "M scale.on bool on|off def=off", "M scale.dmin int 10..2000 def=50 unit=m", "M scale.dmax int 10..2000 def=300 unit=m", "M scale.vlow int 0..200 def=20 unit=km/h", "M scale.vhigh int 1..250 def=100 unit=km/h", "M brake.flash bool on|off def=off", "M brake.flash_gap int 10..120 def=30 unit=s", "M brake.flash_min_speed int 0..80 def=30 unit=km/h", "M brk.fitted bool on|off def=on", "M cancel.latch_wss bool on|off def=off", "M fade.in_ms int 0..80 def=0 unit=ms step=5", "M cancel.manual enum opposite|same|either def=opposite", "M flash.on int 30..50 def=50 unit=% step=5", "M strobe enum off|wigwag|quad|double|burst def=off"];
 const DEMO_GAMMA = "GAMMA 0 0 0 0 1 1 1 2 3 4 4 5 7 8 9 11 13 14 16 18 20 23 25 28 31 33 36 40 43 46 50 54 57 61 66 70 74 79 84 89 94 99 105 110 116 122 128 134 140 147 153 160 167 174 182 189 197 205 213 221 229 238 246 255";
 
 /* ------------------------------------------------------------------ the protocol */
@@ -1357,6 +1357,7 @@ const VALUE_LABEL = {
   separate: "Separate (amber)", combined: "Combined (red)",
   "run.mode:off": "Off",
   "cancel.manual:opposite": "Tap the opposite side", "cancel.manual:same": "Tap the same side again", "cancel.manual:either": "Tap either side",
+  "strobe:wigwag": "Wig-wag double", "strobe:quad": "Quad burst", "strobe:double": "Double flash", "strobe:burst": "Burst",
 };
 function vlabel(key, val) { return VALUE_LABEL[key + ":" + val] || VALUE_LABEL[val] || val; }
 const lampWord = (x) => x === "bulb" ? "incandescent" : "LED";      // short form in sentences
@@ -1364,9 +1365,9 @@ const lampWord = (x) => x === "bulb" ? "incandescent" : "LED";      // short for
 const HAZ_NOTE = "The hazard button must switch to ground; a button to +12 V is not recognized. A switch with gold-plated contacts is recommended: only about 0.1 mA flows through it.";
 const FIELDS = {
   "switch.mode": { label: "Turn switch type", desc: () => "Momentary switch: springs back after each press (a self-centering lever, stalk or push buttons); each tap starts a signal that switches itself off. Latching switch: stays in position until you move it back; the signal follows it." },
-  "cancel.manual": { label: "Manual cancel", desc: () => "Which tap cancels a signal by hand with a momentary switch. Tap the opposite side: cancels without signaling the other way; tapping the same side again restarts the count. Tap the same side again: cancels; tapping the other side switches straight over. Tap either side: any tap cancels. The signal stops at the end of the current flash, and both sides together still start the hazards." },
+  "cancel.manual": { label: "Manual cancel", desc: () => "How a blinking turn signal is cancelled by hand with a momentary switch. Tap the opposite side: cancels without signaling the other way; tapping the same side again restarts the count. Tap the same side again: cancels; tapping the other side switches straight over. Tap either side: any tap cancels. The signal stops at the end of the current flash, and both sides together still start the hazards." },
   "flash.rate": { label: "Flash rate", unit: "/min", desc: () => "How many times a minute the turn signals flash, adjustable from 60 to 120 flashes per minute." },
-  "flash.on": { label: "On-time", unit: "%", desc: () => "How much of each flash the lamp is lit, from 30 to 50 %; the rest is the dark gap between flashes. 50 % is an even on and off." },
+  "flash.on": { label: "Flash on-time", unit: "%", desc: () => "How much of each flash cycle the lamp is on, from 30 to 50 %; the rest is the dark gap between flashes. 50 % is standard." },
   "cancel.short": { label: "Quick tap: number of flashes", desc: () => "A quick tap (under 0.4 seconds) gives a short signal of this many flashes, with or without a wheel sensor." },
   "cancel.medium": { label: "Normal press: switch off after", unit: "s", desc: () => wssOn()
       ? "A normal press (0.4 to 1.5 seconds) switches the signal off after the cancel distance. Until the first wheel pulse arrives it switches off after this many seconds instead. Paused while braking; at least 3 s remain after the brake is released."
@@ -1383,7 +1384,7 @@ const FIELDS = {
   "lamp.brk": { label: "Brake lamps on BRK", desc: () => "LED (LED lamps and LED replacement bulbs) or incandescent (filament bulbs): sets how a failed brake lamp is noticed." },
   "run.front": { label: "Front running light brightness", desc: () => "How bright the front lamps glow as running lights, limited so a flash stays at least 5 times brighter." },
   "run.rear": { label: "Rear running light brightness", desc: () => "How bright the rear lamps glow as running lights, limited so a flash stays at least 5 times brighter." },
-  "bulbout": { label: "Lamp-out warning", desc: () => "When a turn lamp fails, its side flashes twice as fast to tell you, like a factory flasher." },
+  "bulbout": { label: "Lamp-out warning", desc: () => "When a turn lamp fails, its side flashes twice as fast to tell you, like a factory flasher, and the status LED on the board shows it. Off: neither, for a lamp drawing no current (a short still shows on the LED)." },
   "wss.on": { label: "Wheel speed sensor", desc: () => "With a sensor the signal switches off after a distance traveled, so it lasts longer at low speed and less at high speed. Without one it switches off after a time." },
   "wss.circ": { label: "Tire circumference", kind: "circ", desc: () => `How far the vehicle moves in one turn of the wheel, in ${unitWords("circ")}. Measure it by rolling the wheel one turn.` },
   "wss.ppr": { label: "Pulses per wheel turn", desc: () => "How many pulses the sensor gives for one turn of the wheel: the number of magnets or teeth it sees." },
@@ -1403,13 +1404,14 @@ const FIELDS = {
   "brake.flash_gap": { label: "Minimum time between flash bursts", unit: "s", desc: () => "After a burst, the next brake press gives a steady light until this many seconds have passed." },
   "brake.flash_min_speed": { label: "Minimum speed for a flash burst", kind: "speed", desc: () => `With a wheel sensor, bursts only happen at or above this speed (${unitWords("speed")}).` },
   "party": { label: "Allow party mode", desc: () => "Allows light patterns on the turn lamps, started by a tap sequence (L R L R L L R R) with the ignition on and standing still. Off-road feature. Off by default." },
+  "strobe": { label: "Safety strobe", desc: () => "Strobe patterns on the turn lamps (and the brake lamp with separate rear lamps). For off-road or stationary display only. Turn it on with two quick presses of the hazard button; one more press goes back to normal hazards. Incandescent bulbs flash slowly instead of strobing. Quad burst and Burst flash faster than 3 times a second. Off by default." },
 };
 const GROUPS = [
   { id: "turn", title: "Turn signals", keys: ["switch.mode", "cancel.manual", "flash.rate", "flash.on", "cancel.short", "cancel.medium", "cancel.long"] },
   { id: "rear", title: "Rear lamps and running lights", keys: ["rear.mode", "run.mode", "run.source"] },
   { id: "lamps", title: "Lamps and lamp-out warning", keys: ["lamp.front", "lamp.rear", "run.front", "run.rear", "brk.fitted", "lamp.brk", "bulbout"] },
   { id: "wss", title: "Wheel speed sensor", keys: ["wss.on", "wss.circ", "wss.ppr", "cancel.dist", "cancel.latch_wss", "scale.on", "scale.dmin", "scale.dmax", "scale.vlow", "scale.vhigh"] },
-  { id: "adv", title: "Advanced", advanced: true, keys: ["fade.in_ms", "fade.ms", "brake.flash", "brake.flash_gap", "brake.flash_min_speed", "party",
+  { id: "adv", title: "Advanced", advanced: true, keys: ["fade.in_ms", "fade.ms", "brake.flash", "brake.flash_gap", "brake.flash_min_speed", "party", "strobe",
     "pol.left", "pol.right", "pol.lights"] },
 ];
 const PREVIEW = { "run.front": "front", "run.rear": "rear" };
@@ -3013,7 +3015,7 @@ ${fig(wireSvg("input-to-ground"), "<b>Switched to ground:</b> the switch connect
 ${fig(art("car-momentary"), "<b>Momentary switch</b>: springs back after each press (a self-centering lever, stalk or push buttons). On a steering-column stalk, up is right and down is left. A tap starts a signal that switches itself off after a number of flashes, a time or a distance. Tap the other way to cancel (or as set under Manual cancel). Press left and right together for the hazards.")}
 ${fig(art("moto-push-buttons"), "<b>Momentary switch on a motorcycle</b> (the rider's view of the left grip): push R with the thumb for right, L for left. The buttons spring back.")}
 ${fig(art("hazard-dash"), "<b>Hazard button</b> (optional, on HAZ): the button with the red triangle, usually in the middle of the dash. Wire it to switch to ground; a button to +12 V is not recognized.")}
-${fig(wireSvg("hazard-on-haz"), "<b>Hazard button on HAZ</b>: the button connects the HAZ pad to ground; the hazards then work with the ignition on or off. A button to +12 V is not recognized.")}
+${fig(wireSvg("hazard-on-haz"), "<b>Hazard button on HAZ</b>: the button connects the HAZ pad to ground; the hazards then work with the ignition on or off. A button to +12 V is not recognized. With <b>Safety strobe</b> set (all settings, Advanced), two quick presses start the strobe and one more press goes back to normal hazards; without a hazard button, press both turn buttons twice.")}
 ${fig(art("no-hazard-button"), "<b>No hazard button</b>: Pressing both turn buttons starts the hazards with the ignition on. To use hazards with the ignition off, wire a hazard switch to HAZ.")}</div>
 <h3 id="h-cancel">How signals cancel</h3>
 <p class="brake-pause">Braking pauses the self-cancel. Stop with a signal on and it keeps flashing however long you wait; when you release the brake it carries on for at least 3 more seconds (or until the cancel distance is covered, with a wheel sensor). A short tap always gives its set number of flashes.</p>
@@ -3088,8 +3090,8 @@ ${padMap("moto", "The motorcycle example, pad by pad: each wire's number on the 
 <p class="led-intro">The small LED on the board (D3) shows what the controller switched. It never shows running lights.</p>
 <div class="tframe led"><table><tr><th>What the LED does</th><th>What it means</th></tr>
 <tr data-led="mirror"><td>Blinks with the turn signal and lights steadily with the brake, also while the brake light flashes</td><td>The controller saw the switch and switched the output.</td></tr>
-<tr data-led="flicker"><td>Fast flicker</td><td>The output is switched but the lamp isn't drawing current (lamp, wire or ground).</td></tr>
-<tr data-led="idle"><td>Double blink every 2 s while idle</td><td>A fault is present; connect to the setup page to see which.</td></tr>
+<tr data-led="flicker"><td>Fast flicker</td><td>The output is switched but the lamp isn't drawing current (lamp, wire or ground), or is shorted. A lamp drawing no current shows only when Lamp-out warning is on; a short always shows.</td></tr>
+<tr data-led="idle"><td>Double blink every 2 s while idle</td><td>A fault is present; connect to the setup page to see which. A lamp drawing no current counts only when Lamp-out warning is on.</td></tr>
 <tr data-led="wake"><td>One blink at ignition on, then dark</td><td>Powered, waiting, no faults.</td></tr>
 <tr data-led="dark"><td>No blink at ignition on</td><td>No power or no firmware.</td></tr></table></div>
 <p class="stuck" id="h-stuck">Still stuck? <a data-report href="${ISSUE_URL}" target="_blank" rel="noopener">Report a problem</a> (opens GitHub; you'll need a free account).</p></section>
