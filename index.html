@@ -1111,7 +1111,7 @@ ol.steps li::before { content: counter(s); display: grid; place-items: center; w
 const SUPPORTED_MAJORS = [1];
 /* The page's version, shown in the footer. "dev" in the repository; tools/publish.ps1 writes
  * "<yyyy-mm-dd> <short commit hash>" into the copy it publishes (never into this file). */
-const PAGE_VERSION = "2026-12-01 c8d6313";
+const PAGE_VERSION = "2026-12-03 2ca8875";
 const LATEST_URL = "https://lewisfab.github.io/blynx/", SOURCE_URL = "https://github.com/lewisfab/blynx";
 const ISSUE_URL = SOURCE_URL + "/issues/new";
 const CH340 = { usbVendorId: 0x1A86, usbProductId: 0x7523 };
@@ -1189,19 +1189,19 @@ class DemoTransport {             // demo mode (?demo): a pretend controller ins
     if (!DemoTransport.saved) DemoTransport.saved = Object.assign({}, this.def);   // kept while the page is open
     this.values = Object.assign({}, DemoTransport.saved);
   }
-  /* the fade caps as the firmware computes them (config-spec 2.3, rev 14): the fade-out the gap less 100 ms dark,
+  /* the fade caps as the firmware computes them (config-spec 2.3, rev 14; 150 ms dark since rev 17): the fade-out the gap less 150 ms dark,
    * at most 600; the fade-in the on-time less 50 ms at full brightness, at most 80; both in steps of 5 */
   caps() {
     const r = +this.values["flash.rate"], on = +this.values["flash.on"], d5 = (x) => x - x % 5;
     const gap = Math.floor(600 * (100 - on) / r), onMs = Math.floor(600 * on / r);
-    return { "fade.ms": d5(Math.min(600, Math.max(0, gap - 100))), "fade.in_ms": d5(Math.min(80, Math.max(0, onMs - 50))) };
+    return { "fade.ms": d5(Math.min(600, Math.max(0, gap - 150))), "fade.in_ms": d5(Math.min(80, Math.max(0, onMs - 50))) };
   }
   metaLines() { const c = this.caps(); return DEMO_META.map((l) => { const k = l.split(" ")[1]; return c[k] === undefined ? l : l.replace(/ 0\.\.\d+ /, ` 0..${c[k]} `); }); }
   reply(lines) { setTimeout(() => { if (!this.closed && this.onData) this.onData(lines.map((l) => l + "\r\n").join("")); }, 15); }
   status() {
     this.t += STREAM_MS;
     const dirty = Object.keys(this.values).some((k) => this.values[k] !== DemoTransport.saved[k]) ? 1 : 0;
-    return `S t=${this.t} pwr=ign ign=1 usb=1 vdd=5000 in=L:o512,R:o512,H:o512,LT:o512 brk=0 spd=0 pls=0 st=idle out=FL:0,FR:0,RL:0,RR:0,BRK:0 flt=- dirty=${dirty}`;
+    return `S t=${this.t} pwr=ign ign=1 usb=1 vdd=5000 in=L:o512,R:o512,H:o512,LT:o512 brk=0 spd=0 pls=0 st=idle out=FL:0,FR:0,RL:0,RR:0,BRK:0 flt=- dirty=${dirty} hgap=0 hgapmax=0`;
   }
   async write(text) {
     if (this.closed) throw new Error("closed");
@@ -1238,7 +1238,7 @@ class DemoTransport {             // demo mode (?demo): a pretend controller ins
   }
   async close() { this.closed = true; clearInterval(this.timer); }
 }
-const DEMO_META = ["M switch.mode enum momentary|latching def=momentary", "M pol.left enum auto|12v|gnd def=auto", "M pol.right enum auto|12v|gnd def=auto", "M pol.lights enum auto|12v|gnd def=auto", "M flash.rate int 60..120 def=90 unit=fpm", "M cancel.short int 1..20 def=5 unit=flashes", "M cancel.medium int 2..60 def=10 unit=s", "M cancel.long int 5..120 def=20 unit=s", "M run.mode enum off|both|rear|front def=both", "M run.source enum ign|lights def=lights", "M lamp.front enum bulb|led def=led", "M lamp.rear enum bulb|led def=led", "M lamp.brk enum bulb|led def=led", "M run.front gamma 0..30 def=26", "M run.rear gamma 0..30 def=26", "M fade.ms int 0..230 def=0 unit=ms step=5", "M rear.mode enum separate|combined def=combined", "M bulbout bool on|off def=on", "M party bool on|off def=off", "M wss.ppr int 0..100 def=0 unit=pulses/rev", "M wss.circ int 500..3000 def=2000 unit=mm", "M cancel.dist int 10..2000 def=150 unit=m", "M scale.on bool on|off def=off", "M scale.dmin int 10..2000 def=50 unit=m", "M scale.dmax int 10..2000 def=300 unit=m", "M scale.vlow int 0..200 def=20 unit=km/h", "M scale.vhigh int 1..250 def=100 unit=km/h", "M brake.flash bool on|off def=off", "M brake.flash_gap int 10..120 def=30 unit=s", "M brake.flash_min_speed int 0..80 def=30 unit=km/h", "M brk.fitted bool on|off def=on", "M cancel.latch_wss bool on|off def=off", "M fade.in_ms int 0..80 def=0 unit=ms step=5", "M cancel.manual enum opposite|same|either def=opposite", "M flash.on int 30..50 def=50 unit=% step=5"];
+const DEMO_META = ["M switch.mode enum momentary|latching def=momentary", "M pol.left enum auto|12v|gnd def=auto", "M pol.right enum auto|12v|gnd def=auto", "M pol.lights enum auto|12v|gnd def=auto", "M flash.rate int 60..120 def=90 unit=fpm", "M cancel.short int 1..20 def=5 unit=flashes", "M cancel.medium int 2..60 def=10 unit=s", "M cancel.long int 5..120 def=20 unit=s", "M run.mode enum off|both|rear|front def=both", "M run.source enum ign|lights def=lights", "M lamp.front enum bulb|led def=led", "M lamp.rear enum bulb|led def=led", "M lamp.brk enum bulb|led def=led", "M run.front gamma 0..30 def=26", "M run.rear gamma 0..30 def=26", "M fade.ms int 0..180 def=0 unit=ms step=5", "M rear.mode enum separate|combined def=combined", "M bulbout bool on|off def=on", "M party bool on|off def=off", "M wss.ppr int 0..100 def=0 unit=pulses/rev", "M wss.circ int 500..3000 def=2000 unit=mm", "M cancel.dist int 10..2000 def=150 unit=m", "M scale.on bool on|off def=off", "M scale.dmin int 10..2000 def=50 unit=m", "M scale.dmax int 10..2000 def=300 unit=m", "M scale.vlow int 0..200 def=20 unit=km/h", "M scale.vhigh int 1..250 def=100 unit=km/h", "M brake.flash bool on|off def=off", "M brake.flash_gap int 10..120 def=30 unit=s", "M brake.flash_min_speed int 0..80 def=30 unit=km/h", "M brk.fitted bool on|off def=on", "M cancel.latch_wss bool on|off def=off", "M fade.in_ms int 0..80 def=0 unit=ms step=5", "M cancel.manual enum opposite|same|either def=opposite", "M flash.on int 30..50 def=50 unit=% step=5"];
 const DEMO_GAMMA = "GAMMA 0 0 0 0 1 1 1 2 3 4 4 5 7 8 9 11 13 14 16 18 20 23 25 28 31 33 36 40 43 46 50 54 57 61 66 70 74 79 84 89 94 99 105 110 116 122 128 134 140 147 153 160 167 174 182 189 197 205 213 221 229 238 246 255";
 
 /* ------------------------------------------------------------------ the protocol */
@@ -1398,7 +1398,7 @@ const FIELDS = {
   "pol.right": { label: "Right turn switch (R)", desc: () => "How the right turn switch on the R pad is wired. Auto works with switches to +12 V and to ground." },
   "pol.lights": { label: "LIGHTS input", desc: () => "How the LIGHTS pad (running lights source) is wired. Auto works with +12 V and ground." },
   "fade.in_ms": { label: "Flash fade-in", unit: "ms", desc: () => "Each flash brightens smoothly over this many milliseconds at its start, like an incandescent lamp warming up; 0 switches on at once. Up to 80 ms, inside the on-time." },
-  "fade.ms": { label: "Flash fade-out", unit: "ms", desc: () => "After each flash the lamp dims smoothly over this many milliseconds into the dark gap, like the afterglow of an incandescent lamp; 0 is a plain on/off flash. The longest fade-out depends on the flash rate and on-time: at least 100 ms of every gap stays dark." },
+  "fade.ms": { label: "Flash fade-out", unit: "ms", desc: () => "After each flash the lamp dims smoothly over this many milliseconds into the dark gap, like the afterglow of an incandescent lamp; 0 is a plain on/off flash. The longest fade-out depends on the flash rate and on-time: at least 150 ms of every gap stays dark." },
   "brake.flash": { label: "Flash the third brake light first", desc: () => "On a brake press the BRK lamp flashes four times quickly, then stays on. Off-road feature. Off by default." },
   "brake.flash_gap": { label: "Minimum time between flash bursts", unit: "s", desc: () => "After a burst, the next brake press gives a steady light until this many seconds have passed." },
   "brake.flash_min_speed": { label: "Minimum speed for a flash burst", kind: "speed", desc: () => `With a wheel sensor, bursts only happen at or above this speed (${unitWords("speed")}).` },
@@ -2095,7 +2095,7 @@ async function commit(key, val, opts = {}) {
     for (const [k, x] of Object.entries(cl)) S.values[k] = x;
     note = "Also changed to stay within the limits: " + Object.entries(cl).map(([k, x]) => `${(FIELDS[k] || {}).label || k} ${showValue(k, x)}`).join(", ") + ".";
     if ((key === "flash.rate" || key === "flash.on") && Object.keys(cl).some((k) => /^fade\./.test(k)))
-      note += ` ${key === "flash.on" ? "A longer on-time" : "A faster flash rate"} leaves a shorter dark gap between flashes, and at least 100 ms of it stays dark, so the fade had to be shortened to fit.`;
+      note += ` ${key === "flash.on" ? "A longer on-time" : "A faster flash rate"} leaves a shorter dark gap between flashes, and at least 150 ms of it stays dark, so the fade had to be shortened to fit.`;
   }
   if (r.final.startsWith("OK CLAMP") || /^(lamp\.|flash\.|fade\.)/.test(key)) await loadMeta();   // the fade limits follow the flash rate and on-time
   syncEdits();
@@ -2408,7 +2408,7 @@ function renderWizard() {
   } else if (step === "haz") {
     h("Hazard button", "Do you have a hazard button?");
     const hz = { gnd: ["gnd", "Yes, wired to ground", "Works with the ignition off.", art("hazard-to-ground")],
-      none: ["none", "No button", "Press left and right together for hazards.", art("no-hazard-button")] };
+      none: ["none", "No button", "Pressing both turn buttons starts the hazards with the ignition on. To use hazards with the ignition off, wire a hazard switch to HAZ.", art("no-hazard-button")] };
     body.appendChild(choiceButtons(hazAnswer(), (m ? ["none", "gnd"] : ["gnd", "none"]).map((k) => hz[k]), pickHaz));
   } else if (step === "rear") {
     h("Rear lamps", "Which kind of rear lamps does the vehicle have?");
@@ -3014,7 +3014,7 @@ ${fig(art("car-momentary"), "<b>Momentary switch</b>: springs back after each pr
 ${fig(art("moto-push-buttons"), "<b>Momentary switch on a motorcycle</b> (the rider's view of the left grip): push R with the thumb for right, L for left. The buttons spring back.")}
 ${fig(art("hazard-dash"), "<b>Hazard button</b> (optional, on HAZ): the button with the red triangle, usually in the middle of the dash. Wire it to switch to ground; a button to +12 V is not recognized.")}
 ${fig(wireSvg("hazard-on-haz"), "<b>Hazard button on HAZ</b>: the button connects the HAZ pad to ground; the hazards then work with the ignition on or off. A button to +12 V is not recognized.")}
-${fig(art("no-hazard-button"), "<b>No hazard button</b>: press left and right together to start the hazards.")}</div>
+${fig(art("no-hazard-button"), "<b>No hazard button</b>: Pressing both turn buttons starts the hazards with the ignition on. To use hazards with the ignition off, wire a hazard switch to HAZ.")}</div>
 <h3 id="h-cancel">How signals cancel</h3>
 <p class="brake-pause">Braking pauses the self-cancel. Stop with a signal on and it keeps flashing however long you wait; when you release the brake it carries on for at least 3 more seconds (or until the cancel distance is covered, with a wheel sensor). A short tap always gives its set number of flashes.</p>
 <p class="manual-cancel">To cancel by hand with a momentary switch, tap it. <b>Manual cancel</b> (all settings, Turn signals) sets which tap does it: <b>Tap the opposite side</b> (the usual choice) cancels without signaling the other way, and tapping the same side again restarts the count; <b>Tap the same side again</b> cancels, and tapping the other side switches straight over; <b>Tap either side</b> cancels whichever side you tap. The signal stops at the end of the current flash, and tapping both sides together still starts the hazards. A latching switch ignores this setting.</p></section>
@@ -3078,16 +3078,25 @@ ${padMap("moto", "The motorcycle example, pad by pad: each wire's number on the 
 <tr><td>"The port is in use"</td><td>Close other serial programs and other tabs with this page.</td></tr>
 <tr><td>Lamps stay off during setup</td><td>With the USB cable connected the lamps work only with the ignition on: connect 12 V and turn the ignition on.</td></tr>
 <tr><td>A side flashes twice as fast</td><td>A lamp on that side is out or badly connected (lamp-out warning). Check the lamp and its ground.</td></tr>
-<tr><td>"No lamp on the brake light output"</td><td>Check the BRK lamp and its wiring; small LED brake lamps may need the 82 &Omega; 5 W resistor across them; or turn off "Brake lamp on BRK".</td></tr>
+<tr><td>"No lamp on the brake light output"</td><td>Check the BRK lamp and its wiring; small LED brake lamps may need the 82 &Omega; 5 W resistor across them; or turn off "Brake lamp on BRK". The brake-lamp check needs 3 brake presses in a row before it reports a missing lamp, and clears at the first press that finds one.</td></tr>
 <tr data-brake-trouble><td>The brake shows "off" in Live status while pressed</td><td>BRAKE needs the brake switch to switch +12 V (with the ignition on). A brake switch to ground does not work.</td></tr>
 <tr><td>A switch does nothing</td><td>Live status shows each input: "open" means no signal. Check the wire and the switch wiring setting.</td></tr>
 <tr><td>Hazards don't work</td><td>The hazard button must switch to ground (a button to +12 V is not recognized). While the USB cable is connected they stay off until the ignition is on.</td></tr>
 <tr><td>Signals never cancel with a wheel sensor</td><td>Live status should count pulses while the wheel turns; check the sensor gap and its wires on WSS and GND.</td></tr>
 <tr><td>Running lights flicker</td><td>Some LED lamps with built-in electronics don't dim: lower the brightness or turn running lights off.</td></tr></table></div>
+<h3 id="h-led">Status LED</h3>
+<p class="led-intro">The small LED on the board (D3) shows what the controller switched. It never shows running lights.</p>
+<div class="tframe led"><table><tr><th>What the LED does</th><th>What it means</th></tr>
+<tr data-led="mirror"><td>Blinks with the turn signal and lights steadily with the brake, also while the brake light flashes</td><td>The controller saw the switch and switched the output.</td></tr>
+<tr data-led="flicker"><td>Fast flicker</td><td>The output is switched but the lamp isn't drawing current (lamp, wire or ground).</td></tr>
+<tr data-led="idle"><td>Double blink every 2 s while idle</td><td>A fault is present; connect to the setup page to see which.</td></tr>
+<tr data-led="wake"><td>One blink at ignition on, then dark</td><td>Powered, waiting, no faults.</td></tr>
+<tr data-led="dark"><td>No blink at ignition on</td><td>No power or no firmware.</td></tr></table></div>
 <p class="stuck" id="h-stuck">Still stuck? <a data-report href="${ISSUE_URL}" target="_blank" rel="noopener">Report a problem</a> (opens GitHub; you'll need a free account).</p></section>
 
 <section id="h-safety-use"><span id="h-legal" class="alias" aria-hidden="true"></span><h2>Safety and intended use</h2>
 <div class="legal safety" id="h-safety"><h3>Safety</h3><ul>
+<li class="power-range"><b>Power:</b> 12 V systems only (not for 24 V or 6 V systems). Normal range 9–16 V. If your vehicle's charging system has no voltage regulation with surge suppression, fit an external surge suppressor.</li>
 <li class="brake-backup">If the controller fails, only the lamps on BRK still light with the brake (backup circuit). With combined rear lamps, fit a lamp on BRK: otherwise there is no brake light at all. With separate rear lamps or on a motorcycle, brake lamps not on BRK are powered directly by the brake switch, so they don't depend on the controller.</li>
 <li class="fuse-legal">Fuse the +12 V feed near the battery: ${FUSE_RULE}</li>
 <li class="brake-switch"><a href="#h-brake-rule">BRAKE must be switched to +12 V.</a></li>
