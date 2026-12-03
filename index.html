@@ -1111,7 +1111,7 @@ ol.steps li::before { content: counter(s); display: grid; place-items: center; w
 const SUPPORTED_MAJORS = [1];
 /* The page's version, shown in the footer. "dev" in the repository; tools/publish.ps1 writes
  * "<yyyy-mm-dd> <short commit hash>" into the copy it publishes (never into this file). */
-const PAGE_VERSION = "2026-12-03 2fc6f72";
+const PAGE_VERSION = "2026-12-03 7e10b9c";
 const LATEST_URL = "https://lewisfab.github.io/blynx/", SOURCE_URL = "https://github.com/lewisfab/blynx";
 const ISSUE_URL = SOURCE_URL + "/issues/new";
 const CH340 = { usbVendorId: 0x1A86, usbProductId: 0x7523 };
@@ -2970,7 +2970,7 @@ const qsLine = (k) => `<li class="qs" data-qs="${k}">Quick setup: ${QS[k].map(([
   `<b data-step="${st}">${stepLabel(st, k === "moto" ? "moto" : "combined")}:</b> <span data-card="${esc(card)}">${esc(card)}</span>${esc(more || "")}`).join("; ")}; then <b>Review</b> and save.</li>`;
 const TOC = [["h-board", "The board and its connectors"], ["h-power", "Power and lamps"], ["h-inputs", "Switch inputs"], ["h-switch", "Turn switches and the hazard button"],
   ["h-rear", "Separate or combined rear lamps"], ["h-brk", "Brake lamps on BRK"], ["h-wss", "Wheel speed sensor"], ["h-install", "Example installations"],
-  ["h-usb", "Setting up over USB"], ["h-trouble", "Troubleshooting"], ["h-safety-use", "Safety and intended use"]];
+  ["h-usb", "Setting up over USB"], ["h-led", "Status LED"], ["h-trouble", "Troubleshooting"], ["h-safety-use", "Safety and intended use"]];
 const HELP_HTML = () => `<div class="hgrid">
 <nav class="toc" aria-label="Contents"><b>Instructions</b><ol>${TOC.map(([id, t], i) => `<li><a href="#${id}"><span>${String(i + 1).padStart(2, "0")}</span>${t}</a></li>`).join("")}</ol></nav>
 <article>
@@ -3074,6 +3074,17 @@ ${padMap("moto", "The motorcycle example, pad by pad: each wire's number on the 
 <li><span>Follow the quick setup, or change any setting under all settings. Changes take effect at once; <b>Save to board</b> keeps them.</span></li>
 <li><span><b>Export</b> keeps a copy of the settings in a file; <b>Import</b> loads them into another controller.</span></li></ol></section>
 
+<section id="h-led"><h2>Status LED</h2>
+<p class="led-intro">The small LED on the board (D3) shows what the controller switched. It never shows running lights.</p>
+<div class="tframe led"><table><tr><th>What the LED does</th><th>What it means</th></tr>
+<tr data-led="wake"><td>One blink at ignition on, then dark</td><td>OK: powered, waiting, no faults.</td></tr>
+<tr data-led="dark"><td>No blink at ignition on</td><td>No power or no firmware.</td></tr>
+<tr data-led="turn"><td>Blinks with the turn signal or hazards</td><td>The controller saw the switch and switched the outputs.</td></tr>
+<tr data-led="brake"><td>Steady with the brake, also while the brake light flashes</td><td>The controller saw the brake switch and switched BRK.</td></tr>
+<tr data-led="flicker"><td>Fast flicker, about 8 times a second</td><td>A lamp isn't drawing current (lamp, wire or ground), or is shorted. A lamp drawing no current shows only when Lamp-out warning is on; a short always shows.</td></tr>
+<tr data-led="idle"><td>Double blink every 2 s while idle</td><td>A fault is stored: connect to the setup page and check the Fault log. A lamp drawing no current counts only when Lamp-out warning is on.</td></tr></table></div>
+</section>
+
 <section id="h-trouble"><h2>Troubleshooting</h2>
 <div class="tframe"><table><tr><th>What you see</th><th>What to check</th></tr>
 <tr><td>Connect shows no port</td><td>Another cable (some are charge-only), another USB port, the CH340 driver. Use Chrome or Edge.</td></tr>
@@ -3085,15 +3096,8 @@ ${padMap("moto", "The motorcycle example, pad by pad: each wire's number on the 
 <tr><td>A switch does nothing</td><td>Live status shows each input: "open" means no signal. Check the wire and the switch wiring setting.</td></tr>
 <tr><td>Hazards don't work</td><td>The hazard button must switch to ground (a button to +12 V is not recognized). While the USB cable is connected they stay off until the ignition is on.</td></tr>
 <tr><td>Signals never cancel with a wheel sensor</td><td>Live status should count pulses while the wheel turns; check the sensor gap and its wires on WSS and GND.</td></tr>
+<tr data-led-row><td>The status LED double-blinks</td><td>A fault is stored: see <a href="#h-led">Status LED</a>, then connect and check the Fault log.</td></tr>
 <tr><td>Running lights flicker</td><td>Some LED lamps with built-in electronics don't dim: lower the brightness or turn running lights off.</td></tr></table></div>
-<h3 id="h-led">Status LED</h3>
-<p class="led-intro">The small LED on the board (D3) shows what the controller switched. It never shows running lights.</p>
-<div class="tframe led"><table><tr><th>What the LED does</th><th>What it means</th></tr>
-<tr data-led="mirror"><td>Blinks with the turn signal and lights steadily with the brake, also while the brake light flashes</td><td>The controller saw the switch and switched the output.</td></tr>
-<tr data-led="flicker"><td>Fast flicker</td><td>The output is switched but the lamp isn't drawing current (lamp, wire or ground), or is shorted. A lamp drawing no current shows only when Lamp-out warning is on; a short always shows.</td></tr>
-<tr data-led="idle"><td>Double blink every 2 s while idle</td><td>A fault is present; connect to the setup page to see which. A lamp drawing no current counts only when Lamp-out warning is on.</td></tr>
-<tr data-led="wake"><td>One blink at ignition on, then dark</td><td>Powered, waiting, no faults.</td></tr>
-<tr data-led="dark"><td>No blink at ignition on</td><td>No power or no firmware.</td></tr></table></div>
 <p class="stuck" id="h-stuck">Still stuck? <a data-report href="${ISSUE_URL}" target="_blank" rel="noopener">Report a problem</a> (opens GitHub; you'll need a free account).</p></section>
 
 <section id="h-safety-use"><span id="h-legal" class="alias" aria-hidden="true"></span><h2>Safety and intended use</h2>
