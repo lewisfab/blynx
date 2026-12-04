@@ -1114,7 +1114,7 @@ ol.steps li::before { content: counter(s); display: grid; place-items: center; w
 const SUPPORTED_MAJORS = [1, 2];   // 1: the board answers META; 2 (rev 33): the page carries the table
 /* The page's version, shown in the footer. "dev" in the repository; tools/publish.ps1 writes
  * "<yyyy-mm-dd> <short commit hash>" into the copy it publishes (never into this file). */
-const PAGE_VERSION = "2026-12-04 04916ce";
+const PAGE_VERSION = "2026-12-04 542107d";
 const LATEST_URL = "https://lewisfab.github.io/blynx/", SOURCE_URL = "https://github.com/lewisfab/blynx";
 const ISSUE_URL = SOURCE_URL + "/issues/new";
 const CH340 = { usbVendorId: 0x1A86, usbProductId: 0x7523 };
@@ -1242,8 +1242,8 @@ class DemoTransport {             // demo mode (?demo): a pretend controller ins
  * session_meta_table.py checks this copy against it line by line (and pins each version's table),
  * and test_configurator.py checks metaInForce() against the simulator. A changed key table gets a
  * new META_VERSION in both places (firmware tsc.h TSC_META_VERSION). */
-const META_VERSION = 1;
-const DEMO_META = ["M switch.mode enum momentary|latching def=momentary", "M pol.left enum auto|12v|gnd def=auto", "M pol.right enum auto|12v|gnd def=auto", "M pol.lights enum auto|12v|gnd def=auto", "M flash.rate int 60..120 def=90 unit=fpm", "M cancel.short int 1..20 def=5 unit=flashes", "M cancel.medium int 2..60 def=10 unit=s", "M cancel.long int 5..120 def=20 unit=s", "M run.mode enum off|both|rear|front def=both", "M run.source enum ign|lights def=lights", "M lamp.front enum bulb|led def=led", "M lamp.rear enum bulb|led def=led", "M lamp.brk enum bulb|led def=led", "M run.front gamma 0..30 def=26", "M run.rear gamma 0..30 def=26", "M fade.ms int 0..180 def=0 unit=ms step=5", "M rear.mode enum separate|combined def=combined", "M bulbout bool on|off def=on", "M party bool on|off def=off", "M wss.ppr int 0..100 def=0 unit=pulses/rev", "M wss.circ int 500..3000 def=2000 unit=mm", "M cancel.dist int 10..2000 def=150 unit=m", "M scale.on bool on|off def=off", "M scale.dmin int 10..2000 def=50 unit=m", "M scale.dmax int 10..2000 def=300 unit=m", "M scale.vlow int 0..200 def=20 unit=km/h", "M scale.vhigh int 1..250 def=100 unit=km/h", "M brake.flash bool on|off def=off", "M brake.flash_gap int 10..120 def=30 unit=s", "M brake.flash_min_speed int 0..80 def=30 unit=km/h", "M brk.fitted bool on|off def=on", "M cancel.latch_wss bool on|off def=off", "M fade.in_ms int 0..80 def=0 unit=ms step=5", "M cancel.manual enum opposite|same|either def=opposite", "M flash.on int 30..50 def=50 unit=% step=5", "M strobe enum off|wigwag|quad|double|burst def=off", "M party.time enum 1|3|5|10 def=3"];
+const META_VERSION = 2;   /* 2: strobe burst -> split (rev 38) */
+const DEMO_META = ["M switch.mode enum momentary|latching def=momentary", "M pol.left enum auto|12v|gnd def=auto", "M pol.right enum auto|12v|gnd def=auto", "M pol.lights enum auto|12v|gnd def=auto", "M flash.rate int 60..120 def=90 unit=fpm", "M cancel.short int 1..20 def=5 unit=flashes", "M cancel.medium int 2..60 def=10 unit=s", "M cancel.long int 5..120 def=20 unit=s", "M run.mode enum off|both|rear|front def=both", "M run.source enum ign|lights def=lights", "M lamp.front enum bulb|led def=led", "M lamp.rear enum bulb|led def=led", "M lamp.brk enum bulb|led def=led", "M run.front gamma 0..30 def=26", "M run.rear gamma 0..30 def=26", "M fade.ms int 0..180 def=0 unit=ms step=5", "M rear.mode enum separate|combined def=combined", "M bulbout bool on|off def=on", "M party bool on|off def=off", "M wss.ppr int 0..100 def=0 unit=pulses/rev", "M wss.circ int 500..3000 def=2000 unit=mm", "M cancel.dist int 10..2000 def=150 unit=m", "M scale.on bool on|off def=off", "M scale.dmin int 10..2000 def=50 unit=m", "M scale.dmax int 10..2000 def=300 unit=m", "M scale.vlow int 0..200 def=20 unit=km/h", "M scale.vhigh int 1..250 def=100 unit=km/h", "M brake.flash bool on|off def=off", "M brake.flash_gap int 10..120 def=30 unit=s", "M brake.flash_min_speed int 0..80 def=30 unit=km/h", "M brk.fitted bool on|off def=on", "M cancel.latch_wss bool on|off def=off", "M fade.in_ms int 0..80 def=0 unit=ms step=5", "M cancel.manual enum opposite|same|either def=opposite", "M flash.on int 30..50 def=50 unit=% step=5", "M strobe enum off|wigwag|quad|double|split def=off", "M party.time enum 1|3|5|10 def=3"];
 /* The ranges and defaults that depend on other settings, as the firmware works them out (cfg_range,
  * cfg_default_of): the running-light glow cap and default follow the lamp type (2.3); the fade caps
  * follow the flash rate and on-time (2.3, rev 14; 150 ms dark since rev 17): the fade-out the gap less
@@ -1387,9 +1387,29 @@ const VALUE_LABEL = {
   "run.mode:off": "Off",
   "cancel.manual:opposite": "Tap the opposite side", "cancel.manual:same": "Tap the same side again", "cancel.manual:either": "Tap either side",
   "party.time:1": "1 minute", "party.time:3": "3 minutes", "party.time:5": "5 minutes", "party.time:10": "10 minutes",
-  "strobe:wigwag": "Wig-wag double", "strobe:quad": "Quad burst", "strobe:double": "Double flash", "strobe:burst": "Burst",
+  "strobe:wigwag": "Wig-wag double", "strobe:quad": "Quad burst", "strobe:double": "Double flash", "strobe:split": "Split Strobe",
+  "strobe:burst": "Burst",   /* protocol 1 firmware (until rev 32) still names it burst */
 };
 function vlabel(key, val) { return VALUE_LABEL[key + ":" + val] || VALUE_LABEL[val] || val; }
+/* Dropdown order where it differs from the firmware's (the stored numbers stay): Split Strobe is
+ * listed first after Off (rev 38). */
+const OPT_FIRST = { strobe: ["split"] };
+/* The safety strobe switch (page only): off = strobe off; on = the last pattern chosen on this
+ * visit, else Split Strobe. The board stores one value, so it does not remember the pattern
+ * while the strobe is off (config-spec 2.9). */
+const STROBE_FALLBACK = "split";
+function setStrobe(on) {
+  if (!on) {
+    if (v("strobe") !== "off") S.lastStrobe = v("strobe");
+    return commit("strobe", "off");
+  }
+  const m = S.metaBy["strobe"], w = S.lastStrobe;
+  return commit("strobe", m && m.words.includes(w) && w !== "off" ? w : m && m.words.includes(STROBE_FALLBACK) ? STROBE_FALLBACK : m.words.find((x) => x !== "off"));
+}
+function optOrder(key, words) {
+  const f = (OPT_FIRST[key] || []).filter(w => words.includes(w));
+  return [...f, ...words.filter(w => !f.includes(w))];
+}
 const lampWord = (x) => x === "bulb" ? "incandescent" : "LED";      // short form in sentences
 
 const HAZ_NOTE = "The hazard button must switch to ground; a button to +12 V is not recognized. A switch with gold-plated contacts is recommended: only about 0.1 mA flows through it.";
@@ -1435,14 +1455,15 @@ const FIELDS = {
   "brake.flash_min_speed": { label: "Minimum speed for a flash burst", kind: "speed", desc: () => `With a wheel sensor, bursts only happen at or above this speed (${unitWords("speed")}).` },
   "party": { label: "Allow party mode", desc: () => "A light show on the turn lamps (and the brake lamp with separate rear lamps): Alternate, Breathe and Chase, 15 seconds each, looping for the party length. Start it with tap, tap, hold (3 seconds) on the hazard button, or on both turn buttons together, with the ignition on and standing still. Tap the hazard button to skip to the next sequence; hold it for normal hazards. A turn switch or the brake ends it. Off-road feature. Off by default." },
   "party.time": { label: "Party length", desc: () => "How long the party show runs before it stops by itself." },
-  "strobe": { label: "Safety strobe", desc: () => "Strobe patterns on the turn lamps (and the brake lamp with separate rear lamps). For off-road or stationary display only. Turn it on with three quick taps of the hazard button (on, off, on). One more tap turns it off. Incandescent bulbs flash slowly instead of strobing. Quad burst and Burst flash faster than 3 times a second. Off by default." },
+  "strobe.on": { label: "Safety strobe", desc: () => "Strobe patterns on the turn lamps and the brake lamp (if fitted). Split Strobe, Wig-wag double and Quad burst flash the left side, then the right, then all lamps together with the brake lamp; Double flash lights them all together. For off-road or stationary display only. Turn it on with three quick taps of the hazard button (on, off, on). One more tap turns it off. Incandescent bulbs flash slowly instead of strobing. Off by default." },
+  "strobe": { label: "Strobe pattern", desc: () => "Quad burst and Split Strobe flash faster than 3 times a second." },
 };
 const GROUPS = [
-  { id: "turn", title: "Turn signals", keys: ["switch.mode", "cancel.manual", "flash.rate", "flash.on", "cancel.short", "cancel.medium", "cancel.long"] },
-  { id: "rear", title: "Rear lamps and running lights", keys: ["rear.mode", "run.mode", "run.source"] },
-  { id: "lamps", title: "Lamps and lamp-out warning", keys: ["lamp.front", "lamp.rear", "run.front", "run.rear", "brk.fitted", "lamp.brk", "bulbout"] },
+  { id: "turn", title: "Turn signals", keys: ["switch.mode", "cancel.manual", "cancel.short", "cancel.medium", "cancel.long", "flash.rate", "flash.on"] },
+  { id: "rear", title: "Rear lamps and running lights", keys: ["rear.mode", "run.mode", "run.source", "run.front", "run.rear"] },
+  { id: "lamps", title: "Lamps and lamp-out warning", keys: ["lamp.front", "lamp.rear", "brk.fitted", "lamp.brk", "bulbout"] },
   { id: "wss", title: "Wheel speed sensor", keys: ["wss.on", "wss.circ", "wss.ppr", "cancel.dist", "cancel.latch_wss", "scale.on", "scale.dmin", "scale.dmax", "scale.vlow", "scale.vhigh"] },
-  { id: "adv", title: "Advanced", advanced: true, keys: ["fade.in_ms", "fade.ms", "brake.flash", "brake.flash_gap", "brake.flash_min_speed", "party", "party.time", "strobe",
+  { id: "adv", title: "Advanced", advanced: true, keys: ["fade.in_ms", "fade.ms", "brake.flash", "brake.flash_gap", "brake.flash_min_speed", "party", "party.time", "strobe.on", "strobe",
     "pol.left", "pol.right", "pol.lights"] },
 ];
 const PREVIEW = { "run.front": "front", "run.rear": "rear" };
@@ -1875,7 +1896,7 @@ function showValue(key, val) {             // plain words for a value (review, r
 function groupKeys() {                     // META keys in their groups; unknown keys -> Advanced
   const known = new Set(), out = {};
   for (const g of GROUPS) {
-    out[g.id] = g.keys.filter((k) => k === "wss.on" ? !!S.metaBy["wss.ppr"] : !!S.metaBy[k]);
+    out[g.id] = g.keys.filter((k) => k === "wss.on" ? !!S.metaBy["wss.ppr"] : k === "strobe.on" ? !!S.metaBy["strobe"] : !!S.metaBy[k]);
     for (const k of g.keys) known.add(k);
   }
   for (const m of S.meta) if (!known.has(m.key) && m.key !== "wss.ppr") out.adv.push(m.key);
@@ -1928,15 +1949,16 @@ function fieldEl(key) {
     input.onchange = () => on(input.checked);
   };
   if (key === "wss.on") toggle((c) => setWss(c));                 // a toggle over wss.ppr = 0
+  else if (key === "strobe.on") toggle((c) => setStrobe(c));      // a toggle over strobe = off (page only)
   else {
     const m = S.metaBy[key];
     if (m.type === "bool") toggle((c) => commit(key, c ? "on" : "off"));
     else if (m.type === "enum") {
       const sb = document.createElement("span"); sb.className = "selbox";
       input = document.createElement("select"); input.id = id;
-      for (const w of m.words) { const o = document.createElement("option"); o.value = w; o.textContent = vlabel(key, w); input.appendChild(o); }
+      for (const w of optOrder(key, m.words)) { if (key === "strobe" && w === "off") continue; const o = document.createElement("option"); o.value = w; o.textContent = vlabel(key, w); input.appendChild(o); }
       sb.appendChild(input); sb.insertAdjacentHTML("beforeend", icon("down")); ctl.appendChild(sb);
-      input.onchange = () => commit(key, input.value);
+      input.onchange = () => { if (key === "strobe") S.lastStrobe = input.value; commit(key, input.value); };
     } else if (m.type === "gamma") {
       input = document.createElement("input"); input.type = "range"; input.className = "range"; input.id = id; input.step = 1;
       const out = document.createElement("span"); out.className = "val";
@@ -1968,10 +1990,16 @@ function fieldEl(key) {
 }
 const rangeFill = (r) => r.style.setProperty("--p", ((r.value - r.min) / ((r.max - r.min) || 1) * 100).toFixed(1) + "%");
 
-const SUB_OF = { "brake.flash_gap": "brake.flash", "brake.flash_min_speed": "brake.flash", "lamp.brk": "brk.fitted",   // shown indented under their switch
+/* Sub-options (rev 39 of the page layout, user 2026-12-04): shown indented under their parent, and
+ * hidden (not grayed) while they don't apply (disabledReason). A hidden setting keeps its value and
+ * still saves, reverts, exports and imports; an unsaved change on it marks the nearest shown parent. */
+const SUB_OF = { "brake.flash_gap": "brake.flash", "brake.flash_min_speed": "brake.flash", "lamp.brk": "brk.fitted",
   "wss.circ": "wss.on", "wss.ppr": "wss.on", "cancel.dist": "wss.on", "cancel.latch_wss": "wss.on", "scale.on": "wss.on",
-  "scale.dmin": "scale.on", "scale.dmax": "scale.on", "scale.vlow": "scale.on", "scale.vhigh": "scale.on" };
-/* which settings apply now: grayed with the reason in the group note */
+  "scale.dmin": "scale.on", "scale.dmax": "scale.on", "scale.vlow": "scale.on", "scale.vhigh": "scale.on",
+  "cancel.manual": "switch.mode", "cancel.short": "switch.mode", "cancel.medium": "switch.mode", "cancel.long": "switch.mode",
+  "run.source": "run.mode", "run.front": "run.mode", "run.rear": "run.mode",
+  "party.time": "party", "strobe": "strobe.on" };
+/* which settings apply now: hidden while they don't (the group note says why where it helps) */
 function disabledReason(key) {
   if (/^cancel\.(short|medium|long|manual)$/.test(key) && v("switch.mode") === "latching") return "latching";
   if (["wss.circ", "wss.ppr", "cancel.dist", "scale.on", "scale.dmin", "scale.dmax", "scale.vlow", "scale.vhigh"].includes(key) && !wssOn()) return "nowss";
@@ -1984,6 +2012,8 @@ function disabledReason(key) {
   if (key === "cancel.latch_wss" && (v("switch.mode") !== "latching" || !wssOn())) return "nolatch";
   if (["brake.flash_gap", "brake.flash_min_speed"].includes(key) && !isOn("brake.flash")) return "noflash";
   if (key === "brake.flash_min_speed" && !wssOn()) return "nowss";
+  if (key === "party.time" && !isOn("party")) return "noparty";
+  if (key === "strobe" && v("strobe") === "off") return "nostrobe";
   return null;
 }
 const GROUP_NOTE = {
@@ -2031,6 +2061,7 @@ function refreshFields() {
     const key = f.dataset.key, d = FIELDS[key] || { desc: () => "" }, input = f.querySelector("[data-key]");
     const m = S.metaBy[key], val = v(key);
     if (key === "wss.on") input.checked = wssOn();
+    else if (key === "strobe.on") input.checked = v("strobe") !== "off";
     else if (m.type === "bool") input.checked = val === "on";
     else if (m.type === "gamma") { input.min = m.min; input.max = m.max; input.value = val; f.querySelector(".val").textContent = pct(val); rangeFill(input); }
     else if (m.type === "enum") input.value = val;
@@ -2057,9 +2088,10 @@ function refreshFields() {
       notes.appendChild(n);
     }
     const off = !!disabledReason(key);
-    f.classList.toggle("off", off);
+    f.classList.toggle("hidden", off);                                 // hidden, not grayed; the value stays
     for (const el of f.querySelectorAll("input, select, button")) el.disabled = off || !S.connected || S.readOnly;
-    f.classList.toggle("changed", S.edits[key] !== undefined || (key === "wss.on" && S.edits["wss.ppr"] !== undefined));
+    f.classList.toggle("changed", S.edits[key] !== undefined || (key === "wss.on" && S.edits["wss.ppr"] !== undefined) ||
+      hiddenChange(key));
     f.classList.toggle("bad", S.bad[key] !== undefined);                 // the page rejects the entry: it stays in the box
     f.classList.toggle("refused", !!S.refused[key]);                    // B9: the controller refused it: the board's value, the reason below
   }
@@ -2068,6 +2100,17 @@ function refreshFields() {
     const t = GROUP_NOTE[n.dataset.gnote] ? GROUP_NOTE[n.dataset.gnote]() : "";
     n.innerHTML = icon("info") + "<span></span>"; n.lastChild.textContent = t; n.classList.toggle("hidden", !t);
   }
+}
+/* an unsaved change on a hidden setting below this one (any depth): this row shows "changed" if it is
+ * the nearest shown parent, so the change is never invisible */
+function hiddenChange(key) {
+  for (const k of Object.keys(S.edits)) {
+    if (!disabledReason(k)) continue;
+    let p = SUB_OF[k];
+    while (p && disabledReason(p)) p = SUB_OF[p];
+    if (p === key || (p === "wss.on" && key === "wss.on")) return true;
+  }
+  return false;
 }
 function fieldMsg(key, text, cls) {
   const f = document.querySelector(`#groups .field[data-key="${CSS.escape(key)}"] .msg`);
