@@ -1111,7 +1111,7 @@ ol.steps li::before { content: counter(s); display: grid; place-items: center; w
 const SUPPORTED_MAJORS = [1];
 /* The page's version, shown in the footer. "dev" in the repository; tools/publish.ps1 writes
  * "<yyyy-mm-dd> <short commit hash>" into the copy it publishes (never into this file). */
-const PAGE_VERSION = "2026-12-03 d92319c";
+const PAGE_VERSION = "2026-12-03 f47c2fa";
 const LATEST_URL = "https://lewisfab.github.io/blynx/", SOURCE_URL = "https://github.com/lewisfab/blynx";
 const ISSUE_URL = SOURCE_URL + "/issues/new";
 const CH340 = { usbVendorId: 0x1A86, usbProductId: 0x7523 };
@@ -1404,7 +1404,7 @@ const FIELDS = {
   "brake.flash_gap": { label: "Minimum time between flash bursts", unit: "s", desc: () => "After a burst, the next brake press gives a steady light until this many seconds have passed." },
   "brake.flash_min_speed": { label: "Minimum speed for a flash burst", kind: "speed", desc: () => `With a wheel sensor, bursts only happen at or above this speed (${unitWords("speed")}).` },
   "party": { label: "Allow party mode", desc: () => "Allows light patterns on the turn lamps, started by a tap sequence (L R L R L L R R) with the ignition on and standing still. Off-road feature. Off by default." },
-  "strobe": { label: "Safety strobe", desc: () => "Strobe patterns on the turn lamps (and the brake lamp with separate rear lamps). For off-road or stationary display only. Turn it on with three quick taps of the hazard button (on, off, on). One more tap goes back to normal hazards. Incandescent bulbs flash slowly instead of strobing. Quad burst and Burst flash faster than 3 times a second. Off by default." },
+  "strobe": { label: "Safety strobe", desc: () => "Strobe patterns on the turn lamps (and the brake lamp with separate rear lamps). For off-road or stationary display only. Turn it on with three quick taps of the hazard button (on, off, on). One more tap turns it off. Incandescent bulbs flash slowly instead of strobing. Quad burst and Burst flash faster than 3 times a second. Off by default." },
 };
 const GROUPS = [
   { id: "turn", title: "Turn signals", keys: ["switch.mode", "cancel.manual", "flash.rate", "flash.on", "cancel.short", "cancel.medium", "cancel.long"] },
@@ -3015,7 +3015,7 @@ ${fig(wireSvg("input-to-ground"), "<b>Switched to ground:</b> the switch connect
 ${fig(art("car-momentary"), "<b>Momentary switch</b>: springs back after each press (a self-centering lever, stalk or push buttons). On a steering-column stalk, up is right and down is left. A tap starts a signal that switches itself off after a number of flashes, a time or a distance. Tap the other way to cancel (or as set under Manual cancel). Press left and right together for the hazards.")}
 ${fig(art("moto-push-buttons"), "<b>Momentary switch on a motorcycle</b> (the rider's view of the left grip): push R with the thumb for right, L for left. The buttons spring back.")}
 ${fig(art("hazard-dash"), "<b>Hazard button</b> (optional, on HAZ): the button with the red triangle, usually in the middle of the dash. Wire it to switch to ground; a button to +12 V is not recognized.")}
-${fig(wireSvg("hazard-on-haz"), "<b>Hazard button on HAZ</b>: the button connects the HAZ pad to ground; the hazards then work with the ignition on or off. A button to +12 V is not recognized. With <b>Safety strobe</b> set (all settings, Advanced), three quick taps (on, off, on) start the strobe and one more tap goes back to normal hazards; without a hazard button, press both turn buttons three times.")}
+${fig(wireSvg("hazard-on-haz"), "<b>Hazard button on HAZ</b>: the button connects the HAZ pad to ground; the hazards then work with the ignition on or off. A button to +12 V is not recognized. With <b>Safety strobe</b> set (all settings, Advanced), three quick taps (on, off, on) start the strobe and one more tap turns it off; without a hazard button, press both turn buttons three times.")}
 ${fig(art("no-hazard-button"), "<b>No hazard button</b>: Pressing both turn buttons starts the hazards with the ignition on. To use hazards with the ignition off, wire a hazard switch to HAZ.")}</div>
 <h3 id="h-cancel">How signals cancel</h3>
 <p class="brake-pause">Braking pauses the self-cancel. Stop with a signal on and it keeps flashing however long you wait; when you release the brake it carries on for at least 3 more seconds (or until the cancel distance is covered, with a wheel sensor). A short tap always gives its set number of flashes.</p>
