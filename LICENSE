@@ -5,3 +5,7 @@ for your own use with your own Blynx controllers. No other permission is granted
 modify or redistribute it.
 
 "Blynx" and the Blynx logo are trademarks of Lewis Fabrication LLC.
+
+Exception: the files in bootloader/ are a modified Optiboot, licensed under the GNU General
+Public License, version 2 or later (see bootloader/README.md and the header of
+bootloader/optiboot_x.c), not under the terms above.

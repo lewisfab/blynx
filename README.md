@@ -70,6 +70,8 @@ You can also open an issue directly: https://github.com/lewisfab/blynx/issues/ne
 This repository holds only the published page; it is updated from the project's private
 repository.
 
+The controller's bootloader is a modified Optiboot (GPL-2); its source and changes are in [bootloader/](bootloader/).
+
 ## License
 
 Copyright (c) 2026 Lewis Fabrication LLC. All rights reserved. You may use the page and save
