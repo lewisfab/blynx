@@ -1101,17 +1101,20 @@ ol.steps li::before { content: counter(s); display: grid; place-items: center; w
 <script>
 "use strict";
 /* Rev C turn signal controller configurator (rev-c/docs/config-spec.md, revision 9).
- * The board describes itself: settings, types, metric ranges and defaults (META), the gamma
- * table (GAMMA), values (GET), state (status stream). This page adds labels, descriptions,
+ * The board gives its values (GET), the gamma table (GAMMA) and its state (status stream). The
+ * settings table (keys, types, metric ranges and defaults; config-spec 4.5) is carried by this page
+ * since protocol 2.0 (rev 33): the board names its table in ID (meta=), and a table this page does
+ * not know leaves it read-only with "update the setup page". A protocol 1 board still describes
+ * itself with META. This page adds labels, descriptions,
  * grouping, notes, unit conversion and the quick setup for keys it knows; a key it does not
  * know still gets a plain control under Advanced. The board is always metric.
  * Transport: Web Serial (product). A WebSocket transport to the firmware simulator exists for
  * development only and is used only when the page is opened with ?dev=ws://localhost:PORT/... */
 
-const SUPPORTED_MAJORS = [1];
+const SUPPORTED_MAJORS = [1, 2];   // 1: the board answers META; 2 (rev 33): the page carries the table
 /* The page's version, shown in the footer. "dev" in the repository; tools/publish.ps1 writes
  * "<yyyy-mm-dd> <short commit hash>" into the copy it publishes (never into this file). */
-const PAGE_VERSION = "2026-12-03 f47c2fa";
+const PAGE_VERSION = "2026-12-04 04916ce";
 const LATEST_URL = "https://lewisfab.github.io/blynx/", SOURCE_URL = "https://github.com/lewisfab/blynx";
 const ISSUE_URL = SOURCE_URL + "/issues/new";
 const CH340 = { usbVendorId: 0x1A86, usbProductId: 0x7523 };
@@ -1184,19 +1187,11 @@ class DemoTransport {             // demo mode (?demo): a pretend controller ins
   constructor() { this.onData = null; this.onClose = null; this.closed = true; this.timer = null; this.t = 0; }
   async open() {
     this.closed = false;
-    this.meta = DEMO_META.map(parseMeta);
-    this.def = {}; for (const m of this.meta) this.def[m.key] = m.def;
+    this.def = {}; for (const m of DEMO_META.map(parseMeta)) this.def[m.key] = m.def;
     if (!DemoTransport.saved) DemoTransport.saved = Object.assign({}, this.def);   // kept while the page is open
     this.values = Object.assign({}, DemoTransport.saved);
   }
-  /* the fade caps as the firmware computes them (config-spec 2.3, rev 14; 150 ms dark since rev 17): the fade-out the gap less 150 ms dark,
-   * at most 600; the fade-in the on-time less 50 ms at full brightness, at most 80; both in steps of 5 */
-  caps() {
-    const r = +this.values["flash.rate"], on = +this.values["flash.on"], d5 = (x) => x - x % 5;
-    const gap = Math.floor(600 * (100 - on) / r), onMs = Math.floor(600 * on / r);
-    return { "fade.ms": d5(Math.min(600, Math.max(0, gap - 150))), "fade.in_ms": d5(Math.min(80, Math.max(0, onMs - 50))) };
-  }
-  metaLines() { const c = this.caps(); return DEMO_META.map((l) => { const k = l.split(" ")[1]; return c[k] === undefined ? l : l.replace(/ 0\.\.\d+ /, ` 0..${c[k]} `); }); }
+  caps() { return fadeCaps(this.values); }
   reply(lines) { setTimeout(() => { if (!this.closed && this.onData) this.onData(lines.map((l) => l + "\r\n").join("")); }, 15); }
   status() {
     this.t += STREAM_MS;
@@ -1207,13 +1202,12 @@ class DemoTransport {             // demo mode (?demo): a pretend controller ins
     if (this.closed) throw new Error("closed");
     for (const c of text.split("\n").filter(Boolean)) {
       const [w, ...rest] = c.trim().split(" "), arg = rest.join(" ");
-      if (w === "ID") this.reply([`ID TSC hw=C fw=demo proto=1.0 ee=6 eestate=${DemoTransport.everSaved ? "ok" : "blank"} sn=DEMO0000000000000000 rst=por`, "OK"]);
+      if (w === "ID") this.reply([`ID TSC hw=C fw=demo proto=2.0 ee=7 meta=${META_VERSION} eestate=${DemoTransport.everSaved ? "ok" : "blank"} sn=DEMO0000000000000000 rst=por`, "OK"]);
       else if (w === "GET") this.reply(Object.entries(this.values).map(([k, v]) => k + "=" + v).concat("OK"));
-      else if (w === "META") this.reply(this.metaLines().concat("OK"));
       else if (w === "GAMMA") this.reply([DEMO_GAMMA, "OK"]);
       else if (w === "SET") {
-        const i = arg.indexOf("="), k = arg.slice(0, i), v = arg.slice(i + 1), m = this.meta.find((x) => x.key === k);
-        const max = m && (this.caps()[k] !== undefined ? this.caps()[k] : m.max);
+        const i = arg.indexOf("="), k = arg.slice(0, i), v = arg.slice(i + 1), m = metaInForce(this.values).map(parseMeta).find((x) => x.key === k);
+        const max = m && m.max;
         if (!m) this.reply(["ERR KEY " + k]);
         else if (!m.words && /^\d+$/.test(v) && m.step > 1 && +v % m.step) this.reply([`ERR VALUE ${k}=${v}`]);
         else if (m.words ? !m.words.includes(v) : !/^\d+$/.test(v) || +v < m.min || +v > max) this.reply([`ERR RANGE ${k} ${m.words ? m.range : m.min + ".." + max}`]);
@@ -1221,6 +1215,10 @@ class DemoTransport {             // demo mode (?demo): a pretend controller ins
           this.values[k] = v;
           const cl = [];                      // a faster rate or a longer on-time: the fades to their new caps (OK CLAMP)
           if (k === "flash.rate" || k === "flash.on") for (const [f, c] of Object.entries(this.caps())) if (+this.values[f] > c) { this.values[f] = String(c); cl.push(`${f}=${c}`); }
+          if (k === "lamp.front" || k === "lamp.rear") {          // a lower glow cap clamps the running light (2.3)
+            const r = k === "lamp.front" ? "run.front" : "run.rear", cap = glowCap(v);
+            if (+this.values[r] > cap) { this.values[r] = String(cap); cl.push(`${r}=${cap}`); }
+          }
           this.reply([cl.length ? "OK CLAMP " + cl.join(" ") : "OK"]);
         }
       }
@@ -1238,7 +1236,38 @@ class DemoTransport {             // demo mode (?demo): a pretend controller ins
   }
   async close() { this.closed = true; clearInterval(this.timer); }
 }
-const DEMO_META = ["M switch.mode enum momentary|latching def=momentary", "M pol.left enum auto|12v|gnd def=auto", "M pol.right enum auto|12v|gnd def=auto", "M pol.lights enum auto|12v|gnd def=auto", "M flash.rate int 60..120 def=90 unit=fpm", "M cancel.short int 1..20 def=5 unit=flashes", "M cancel.medium int 2..60 def=10 unit=s", "M cancel.long int 5..120 def=20 unit=s", "M run.mode enum off|both|rear|front def=both", "M run.source enum ign|lights def=lights", "M lamp.front enum bulb|led def=led", "M lamp.rear enum bulb|led def=led", "M lamp.brk enum bulb|led def=led", "M run.front gamma 0..30 def=26", "M run.rear gamma 0..30 def=26", "M fade.ms int 0..180 def=0 unit=ms step=5", "M rear.mode enum separate|combined def=combined", "M bulbout bool on|off def=on", "M party bool on|off def=off", "M wss.ppr int 0..100 def=0 unit=pulses/rev", "M wss.circ int 500..3000 def=2000 unit=mm", "M cancel.dist int 10..2000 def=150 unit=m", "M scale.on bool on|off def=off", "M scale.dmin int 10..2000 def=50 unit=m", "M scale.dmax int 10..2000 def=300 unit=m", "M scale.vlow int 0..200 def=20 unit=km/h", "M scale.vhigh int 1..250 def=100 unit=km/h", "M brake.flash bool on|off def=off", "M brake.flash_gap int 10..120 def=30 unit=s", "M brake.flash_min_speed int 0..80 def=30 unit=km/h", "M brk.fitted bool on|off def=on", "M cancel.latch_wss bool on|off def=off", "M fade.in_ms int 0..80 def=0 unit=ms step=5", "M cancel.manual enum opposite|same|either def=opposite", "M flash.on int 30..50 def=50 unit=% step=5", "M strobe enum off|wigwag|quad|double|burst def=off"];
+/* The settings table (config-spec 4.5), as the firmware's META described it for the default settings.
+ * Since protocol 2.0 (rev 33) the board has no META: this is the page's table for a board whose ID
+ * says meta=META_VERSION, and the demo's. The firmware's key table is the source; test/
+ * session_meta_table.py checks this copy against it line by line (and pins each version's table),
+ * and test_configurator.py checks metaInForce() against the simulator. A changed key table gets a
+ * new META_VERSION in both places (firmware tsc.h TSC_META_VERSION). */
+const META_VERSION = 1;
+const DEMO_META = ["M switch.mode enum momentary|latching def=momentary", "M pol.left enum auto|12v|gnd def=auto", "M pol.right enum auto|12v|gnd def=auto", "M pol.lights enum auto|12v|gnd def=auto", "M flash.rate int 60..120 def=90 unit=fpm", "M cancel.short int 1..20 def=5 unit=flashes", "M cancel.medium int 2..60 def=10 unit=s", "M cancel.long int 5..120 def=20 unit=s", "M run.mode enum off|both|rear|front def=both", "M run.source enum ign|lights def=lights", "M lamp.front enum bulb|led def=led", "M lamp.rear enum bulb|led def=led", "M lamp.brk enum bulb|led def=led", "M run.front gamma 0..30 def=26", "M run.rear gamma 0..30 def=26", "M fade.ms int 0..180 def=0 unit=ms step=5", "M rear.mode enum separate|combined def=combined", "M bulbout bool on|off def=on", "M party bool on|off def=off", "M wss.ppr int 0..100 def=0 unit=pulses/rev", "M wss.circ int 500..3000 def=2000 unit=mm", "M cancel.dist int 10..2000 def=150 unit=m", "M scale.on bool on|off def=off", "M scale.dmin int 10..2000 def=50 unit=m", "M scale.dmax int 10..2000 def=300 unit=m", "M scale.vlow int 0..200 def=20 unit=km/h", "M scale.vhigh int 1..250 def=100 unit=km/h", "M brake.flash bool on|off def=off", "M brake.flash_gap int 10..120 def=30 unit=s", "M brake.flash_min_speed int 0..80 def=30 unit=km/h", "M brk.fitted bool on|off def=on", "M cancel.latch_wss bool on|off def=off", "M fade.in_ms int 0..80 def=0 unit=ms step=5", "M cancel.manual enum opposite|same|either def=opposite", "M flash.on int 30..50 def=50 unit=% step=5", "M strobe enum off|wigwag|quad|double|burst def=off", "M party.time enum 1|3|5|10 def=3"];
+/* The ranges and defaults that depend on other settings, as the firmware works them out (cfg_range,
+ * cfg_default_of): the running-light glow cap and default follow the lamp type (2.3); the fade caps
+ * follow the flash rate and on-time (2.3, rev 14; 150 ms dark since rev 17): the fade-out the gap less
+ * 150 ms dark, at most 600; the fade-in the on-time less 50 ms at full brightness, at most 80; both
+ * in steps of 5. Every other line is as in DEMO_META. */
+function glowCap(lamp) { return lamp === "led" ? 30 : 39; }
+function glowDefault(lamp) { return lamp === "led" ? 26 : 36; }
+function fadeCaps(values) {
+  const r = +values["flash.rate"], on = +values["flash.on"], d5 = (x) => x - x % 5;
+  const gap = Math.floor(600 * (100 - on) / r), onMs = Math.floor(600 * on / r);
+  return { "fade.ms": d5(Math.min(600, Math.max(0, gap - 150))), "fade.in_ms": d5(Math.min(80, Math.max(0, onMs - 50))) };
+}
+function metaInForce(values) {
+  const v = Object.assign({}, ...DEMO_META.map(parseMeta).map((m) => ({ [m.key]: m.def })), values);
+  const caps = fadeCaps(v);
+  return DEMO_META.map((l) => {
+    const t = l.split(" "), k = t[1];
+    if (k === "run.front" || k === "run.rear") {
+      const lamp = v[k === "run.front" ? "lamp.front" : "lamp.rear"];
+      t[3] = "0.." + glowCap(lamp); t[4] = "def=" + glowDefault(lamp);
+    } else if (caps[k] !== undefined) t[3] = "0.." + caps[k];
+    return t.join(" ");
+  });
+}
 const DEMO_GAMMA = "GAMMA 0 0 0 0 1 1 1 2 3 4 4 5 7 8 9 11 13 14 16 18 20 23 25 28 31 33 36 40 43 46 50 54 57 61 66 70 74 79 84 89 94 99 105 110 116 122 128 134 140 147 153 160 167 174 182 189 197 205 213 221 229 238 246 255";
 
 /* ------------------------------------------------------------------ the protocol */
@@ -1357,6 +1386,7 @@ const VALUE_LABEL = {
   separate: "Separate (amber)", combined: "Combined (red)",
   "run.mode:off": "Off",
   "cancel.manual:opposite": "Tap the opposite side", "cancel.manual:same": "Tap the same side again", "cancel.manual:either": "Tap either side",
+  "party.time:1": "1 minute", "party.time:3": "3 minutes", "party.time:5": "5 minutes", "party.time:10": "10 minutes",
   "strobe:wigwag": "Wig-wag double", "strobe:quad": "Quad burst", "strobe:double": "Double flash", "strobe:burst": "Burst",
 };
 function vlabel(key, val) { return VALUE_LABEL[key + ":" + val] || VALUE_LABEL[val] || val; }
@@ -1403,7 +1433,8 @@ const FIELDS = {
   "brake.flash": { label: "Flash the third brake light first", desc: () => "On a brake press the BRK lamp flashes four times quickly, then stays on. Off-road feature. Off by default." },
   "brake.flash_gap": { label: "Minimum time between flash bursts", unit: "s", desc: () => "After a burst, the next brake press gives a steady light until this many seconds have passed." },
   "brake.flash_min_speed": { label: "Minimum speed for a flash burst", kind: "speed", desc: () => `With a wheel sensor, bursts only happen at or above this speed (${unitWords("speed")}).` },
-  "party": { label: "Allow party mode", desc: () => "Allows light patterns on the turn lamps, started by a tap sequence (L R L R L L R R) with the ignition on and standing still. Off-road feature. Off by default." },
+  "party": { label: "Allow party mode", desc: () => "A light show on the turn lamps (and the brake lamp with separate rear lamps): Alternate, Breathe and Chase, 15 seconds each, looping for the party length. Start it with tap, tap, hold (3 seconds) on the hazard button, or on both turn buttons together, with the ignition on and standing still. Tap the hazard button to skip to the next sequence; hold it for normal hazards. A turn switch or the brake ends it. Off-road feature. Off by default." },
+  "party.time": { label: "Party length", desc: () => "How long the party show runs before it stops by itself." },
   "strobe": { label: "Safety strobe", desc: () => "Strobe patterns on the turn lamps (and the brake lamp with separate rear lamps). For off-road or stationary display only. Turn it on with three quick taps of the hazard button (on, off, on). One more tap turns it off. Incandescent bulbs flash slowly instead of strobing. Quad burst and Burst flash faster than 3 times a second. Off by default." },
 };
 const GROUPS = [
@@ -1411,7 +1442,7 @@ const GROUPS = [
   { id: "rear", title: "Rear lamps and running lights", keys: ["rear.mode", "run.mode", "run.source"] },
   { id: "lamps", title: "Lamps and lamp-out warning", keys: ["lamp.front", "lamp.rear", "run.front", "run.rear", "brk.fitted", "lamp.brk", "bulbout"] },
   { id: "wss", title: "Wheel speed sensor", keys: ["wss.on", "wss.circ", "wss.ppr", "cancel.dist", "cancel.latch_wss", "scale.on", "scale.dmin", "scale.dmax", "scale.vlow", "scale.vhigh"] },
-  { id: "adv", title: "Advanced", advanced: true, keys: ["fade.in_ms", "fade.ms", "brake.flash", "brake.flash_gap", "brake.flash_min_speed", "party", "strobe",
+  { id: "adv", title: "Advanced", advanced: true, keys: ["fade.in_ms", "fade.ms", "brake.flash", "brake.flash_gap", "brake.flash_min_speed", "party", "party.time", "strobe",
     "pol.left", "pol.right", "pol.lights"] },
 ];
 const PREVIEW = { "run.front": "front", "run.rear": "rear" };
@@ -1631,7 +1662,7 @@ function rangeText(key) {
 }
 function friendlyErr(final, key) {
   const t = final.split(" "), code = t[1];
-  if (code === "RANGE" && final.includes("cancel.short<=")) return "The times must stay in order: quick tap ≤ normal press ≤ long press. Change the longer one first.";
+  if (code === "ORDER" || (code === "RANGE" && final.includes("cancel.short<="))) return "The times must stay in order: quick tap ≤ normal press ≤ long press. Change the longer one first.";
   if (code === "RANGE") return noRoom(key) || (/^(\d+)\.\.\1$/.test(t[3] || "") && NO_ROOM[key]) || `The controller only accepts ${rangeText(key) || t[3] || ""}.`;
   if (code === "VALUE") return "The controller did not accept this value.";
   if (code === "KEY") return "This controller does not have this setting.";
@@ -1706,6 +1737,15 @@ async function handshake() {
     banner("ro", "b-warn", `Read-only: this controller's firmware speaks a newer or older language (protocol ${S.id.proto}) than this page (${SUPPORTED_MAJORS.join(", ")}.x). ` +
       (newer ? "The firmware is newer: get the newer version of this page." : "The page is newer: update the controller's firmware.") + " Nothing is changed on the controller.");
   } else clearBanner("ro");
+  /* protocol 2 (rev 33): the page carries the settings table; the board names it (meta=) */
+  S.metaLocal = major >= 2;
+  if (S.metaLocal && !S.readOnly && String(S.id.meta) !== String(META_VERSION)) {
+    S.readOnly = true;
+    const newer = +S.id.meta > META_VERSION || !S.id.meta;
+    banner("ro", "b-warn", newer
+      ? `Update the setup page: this controller's firmware has settings this page does not know yet (settings table ${S.id.meta || "?"}, this page knows ${META_VERSION}). Reload this page, or open the latest version at ${LATEST_URL}. Nothing is changed on the controller.`
+      : `Update the controller's firmware: it uses an older settings table (${S.id.meta}) than this setup page (${META_VERSION}). Nothing is changed on the controller.`);
+  }
   const g = await b.cmd("GET");
   S.values = {}; S.bad = {};
   for (const l of g.data) { const i = l.indexOf("="); if (i > 0) S.values[l.slice(0, i)] = l.slice(i + 1); }
@@ -1723,8 +1763,8 @@ async function handshake() {
 }
 
 async function loadMeta() {
-  const r = await S.board.cmd("META");
-  S.meta = r.data.filter((l) => l.startsWith("M ")).map(parseMeta);
+  const lines = S.metaLocal ? metaInForce(S.values) : (await S.board.cmd("META")).data.filter((l) => l.startsWith("M "));
+  S.meta = lines.map(parseMeta);
   S.metaBy = {}; for (const m of S.meta) S.metaBy[m.key] = m;
 }
 
@@ -2895,12 +2935,13 @@ function brkDiagram(veh, direct) {
 /* wire sizes (rev-c/docs/spec.md, "Wire sizes (user, 2026-11-22)"), from the pad sizes: the one source for the wire
  * table, the pad table, the fuse rule and the example installations' pad lists */
 const WIRE = {
-  power: { conn: "+12V and GND", pads: "J1", hole: "2.2 mm holes, insulation up to 3.3 mm", inc: "14 AWG", led: "14 AWG",
-    ledNote: "the same as incandescent, so the build can change to incandescent lamps by swapping only the fuse" },
+  power: { conn: "+12V and GND", pads: "J1", hole: "2.2 mm holes, insulation up to 3.3 mm", inc: "16 AWG", led: "16 AWG",
+    ledNote: "the same as incandescent, so the build can change to incandescent lamps by swapping only the fuse",
+    note: "14 AWG in a hot engine bay or on long runs" },
   lamp: { conn: "Lamp outputs FL, FR, RL, RR, BRK", pads: "J2", hole: "1.8 mm holes, insulation up to 2.9 mm", inc: "16 AWG", led: "20 AWG",
     ledNote: "use 18 AWG for LED lamps that draw more than about 3 A, and 16 AWG if you may change to incandescent lamps later" },
   input: { conn: "Inputs L, R, BRAKE, HAZ, LIGHTS, WSS, IGN, GND (and the Hall sensor's +V)", pads: "J3", hole: "1.2 mm holes, insulation up to 2.3 mm",
-    inc: "20-22 AWG", led: "20-22 AWG" },
+    inc: "22 AWG", led: "22 AWG", note: "24 AWG on short runs; fuse each switch's +12 V feed at 5 A or less" },
 };
 const WIRE_OF = { J1: "power", J2: "lamp", J3: "input" };
 /* a group's size: one value, or for one lamp type ("inc" / "led"), or both ("16 AWG (incandescent) / 20 AWG (LED)"); no-break
@@ -2909,11 +2950,12 @@ const nb = (t) => t.replace(/ /g, "\u00a0");
 const wireText = (k, lamp) => { const w = WIRE[k]; return w.inc === w.led ? nb(w.inc) : lamp ? nb(w[lamp]) : `${nb(w.inc + " (incandescent)")} / ${nb(w.led + " (LED)")}`; };
 const wireNote = (k) => `<span class="wsz" data-wire="${k}">Wire: ${wireText(k)}.</span>`;
 const WIRE_NOTES = ["Each lamp's ground wire the same size as its feed, to chassis near the lamp.",
-  "Stranded automotive wire with thin-wall insulation (TXL or GXL): thick-wall (GPT) may not fit side by side on the pads of J2 and J3.",
-  "The inputs carry only milliamps.", `${nb(WIRE.lamp.inc)} keeps the drop under about 0.3 V on a 5 m run to an incandescent lamp.`,
+  "Use cross-linked automotive wire (GXL, TXL or SXL, rated 125 °C), stranded. Thin-wall TXL or GXL fits best: thick-wall (GPT) may not fit side by side on the pads of J2 and J3.",
+  "<b>Strain relief:</b> tie or clamp each wire within a few centimeters of its pad, so vibration doesn't flex the solder joint.",
+  "The inputs carry only milliamps, but each input wire is part of its switch's circuit: fuse that switch's +12 V feed at 5 A or less.", `${nb(WIRE.lamp.inc)} keeps the drop under about 0.3 V on a 5 m run to an incandescent lamp.`,
   "<b>One wire per pad:</b> never two wires in one hole."];
 const wireTable = () => `<div class="tframe wires"><table><tr><th>Connection</th><th>Pads</th><th>Incandescent</th><th>LED</th></tr>` +
-  Object.entries(WIRE).map(([k, w]) => `<tr data-wire="${k}"><td><b>${w.conn}</b></td><td data-l="Pads">${w.pads} <span class="ref">${w.hole}</span></td>` +
+  Object.entries(WIRE).map(([k, w]) => `<tr data-wire="${k}"><td><b>${w.conn}</b>${w.note ? ` <span class="ref">(${w.note})</span>` : ""}</td><td data-l="Pads">${w.pads} <span class="ref">${w.hole}</span></td>` +
     `<td data-l="Incandescent">${nb(w.inc)}</td><td data-l="LED">${nb(w.led)}${w.ledNote ? ` <span class="ref">(${w.ledNote})</span>` : ""}</td></tr>`).join("") +
   `</table></div><ul class="wire-notes">${WIRE_NOTES.map((t) => `<li>${t}</li>`).join("")}</ul>`;
 const FUSE_AMPS = "<b>15 A</b> if any lamp is incandescent; <b>7.5 A</b> only when every lamp is LED.";
