@@ -76,4 +76,6 @@ The controller's bootloader is a modified Optiboot (GPL-2); its source and chang
 
 Copyright (c) 2026 Lewis Fabrication LLC. All rights reserved. You may use the page and save
 a copy for your own use with your own Blynx controllers; see [LICENSE](LICENSE).
+The controller firmware in the page may be used only with Blynx controllers and may not be
+modified or redistributed.
 "Blynx" and the Blynx logo are trademarks of Lewis Fabrication LLC.

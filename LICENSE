@@ -4,6 +4,10 @@ This page is provided for setting up Blynx controllers. You may use it, and save
 for your own use with your own Blynx controllers. No other permission is granted to copy,
 modify or redistribute it.
 
+The page contains the controller's compiled firmware, which it installs on Blynx
+controllers. The firmware may be used only with Blynx controllers. It may not be modified
+or redistributed, on its own or as part of a copy of the page.
+
 "Blynx" and the Blynx logo are trademarks of Lewis Fabrication LLC.
 
 Exception: the files in bootloader/ are a modified Optiboot, licensed under the GNU General
