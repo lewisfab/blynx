@@ -342,6 +342,13 @@ nav.tabs button[aria-selected="true"] { color: var(--ink); border-bottom-color: 
 #conn.ro .dot { background: var(--amber); border-color: var(--amber); }
 #conn.wait .dot { background: var(--amber); border-color: var(--amber); animation: tsc-blink var(--t-reconnect) steps(1) infinite; }
 #connFw { color: var(--ink2); font-weight: var(--fw-regular); }
+#connBox { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; }
+#fwAvail { display: flex; flex-wrap: wrap; gap: 2px 12px; font-size: 12px; padding-left: 19px; white-space: nowrap; }   /* under the version, after the dot */
+#fwAvail[hidden] { display: none; }
+#fwAvail a { padding: 2px 0; }
+#lnkFwAvail { font-weight: var(--fw-semi); }
+#boardBody .btnrow a { align-self: center; margin-left: 8px; }
+#btnFw.fwcall { outline: var(--focus-ring); outline-offset: 4px; }
 @keyframes tsc-blink { 50% { opacity: .2; } }
 .seg { display: inline-flex; border: var(--bw-control) solid var(--ink); border-radius: var(--r-2); overflow: hidden; flex: none; }
 .seg button { min-height: var(--h-segment); padding: 0 12px; border-radius: 0; box-shadow: none; background: var(--sf); color: var(--ink2); font-size: var(--fs-small); }
@@ -384,7 +391,8 @@ nav.tabs button[aria-selected="true"] { color: var(--ink); border-bottom-color: 
 main { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--sp-6); }
 @media (min-width: 1000px) {
   main { grid-template-columns: minmax(0, 1.65fr) minmax(320px, 1fr); align-items: start; }
-  #side { position: sticky; top: 84px; }
+  #side { position: sticky; top: 84px; max-height: calc(100vh - 84px - var(--bar-h, 64px) - 8px); overflow-y: auto; overscroll-behavior: contain; padding: 0 6px 0 0; }
+  body.help-open #side, body.wiz-open #side { max-height: calc(100vh - 92px); }   /* no action bar there */
 }
 .panel { background: var(--sf); border: var(--bw-control) solid var(--ink); border-radius: var(--r-2); margin-bottom: var(--sp-5); }
 .panel > h2 { display: flex; align-items: baseline; gap: 10px; justify-content: space-between; margin: 0; padding: 12px 14px;
@@ -515,6 +523,12 @@ dialog { border: var(--bw-control) solid var(--ink); border-radius: var(--r-3); 
 dialog::backdrop { background: var(--scrim); }
 dialog h3 { margin: 0 0 8px; font-size: 18px; } dialog p { margin: 0 0 18px; white-space: pre-line; color: var(--ink2); }
 dialog .btns { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; }
+/* firmware update (dialog #fwDlg) */
+#fwDlg { max-width: 520px; }
+.fwbar { height: 12px; border: var(--bw-control) solid var(--ink); background: var(--sf2); margin: 0 0 18px; }
+.fwbar > span { display: block; height: 100%; width: 0; background: var(--acc); transition: width .2s; }
+#fwSteps { margin: -6px 0 18px; padding-left: 22px; color: var(--ink); line-height: 1.5; }
+.fwok { color: var(--ink2); font-size: var(--fs-small); }
 
 /* ---------------------------------------------------------------- pictures */
 .pic { background: radial-gradient(circle, var(--line) 1px, transparent 1.4px) 0 0 / 12px 12px, var(--sf); }
@@ -938,9 +952,11 @@ ol.steps li::before { content: counter(s); display: grid; place-items: center; w
 }
 @media (max-width: 699px) {
   :root { --page-pad: 16px; --fs-display: 27px; --fs-lede: 16px; }
-  header { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; grid-template-areas: "brand brand prefs" "tabs conn btn"; padding: 6px 12px 0; gap: 4px 10px; }
+  header { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; grid-template-areas: "brand brand prefs" "tabs conn btn" "upd upd upd"; padding: 6px 12px 0; gap: 4px 10px; }
   .brand { grid-area: brand; } #prefs { grid-area: prefs; justify-self: end; } nav.tabs { grid-area: tabs; min-height: 42px; }
   #conn { grid-area: conn; } #btnConnect, #btnDisconnect { grid-area: btn; align-self: center; margin-bottom: 4px; }
+  #connBox { display: contents; }
+  #fwAvail { grid-area: upd; padding: 0 0 6px; }
   .hsp { display: none; }
   #brandMark { align-self: center; } #brandMark svg { width: 28px; height: 28px; }   /* no tagline at phone width */
   header h1 small { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }   /* still read out */
@@ -1005,7 +1021,8 @@ ol.steps li::before { content: counter(s); display: grid; place-items: center; w
     <button role="tab" id="tabSettings" aria-selected="true">Setup</button><button role="tab" id="tabHelp" aria-selected="false">Instructions</button>
   </nav>
   <span class="hsp"></span>
-  <span id="conn"><span class="dot" aria-hidden="true"></span><span id="connText">Not connected</span><span id="connFw"></span></span>
+  <span id="connBox"><span id="conn"><span class="dot" aria-hidden="true"></span><span id="connText">Not connected</span><span id="connFw"></span></span>
+    <span id="fwAvail" hidden><a id="lnkFwAvail" href="#boardCard"></a><a id="lnkFwNews" href="https://github.com/lewisfab/blynx/blob/main/CHANGELOG.md" target="_blank" rel="noopener">What's new</a></span></span>
   <div id="prefs">
     <button id="btnPrefs" class="icon" aria-label="Units and theme" title="Units and theme" aria-expanded="false" aria-controls="prefsPanel"></button>
     <div id="prefsPanel">
@@ -1081,7 +1098,7 @@ ol.steps li::before { content: counter(s); display: grid; place-items: center; w
       <a id="lnkSource" class="src" href="https://github.com/lewisfab/blynx" target="_blank" rel="noopener">Source</a>
     </nav>
     <div class="ver" id="pageVer"></div>
-    <div>Copyright &copy; 2026 Lewis Fabrication LLC. All rights reserved.</div>
+    <div>Copyright &copy; 2026 Lewis Fabrication LLC. All rights reserved. The controller firmware in this page may be used only with Blynx controllers and may not be modified or redistributed.</div>
   </footer>
 </div>
 
@@ -1097,6 +1114,7 @@ ol.steps li::before { content: counter(s); display: grid; place-items: center; w
 </div>
 <div id="toast" role="status" aria-live="polite"></div>
 <dialog id="dlg"><h3 id="dlgTitle"></h3><p id="dlgText"></p><div class="btns" id="dlgBtns"></div></dialog>
+<dialog id="fwDlg"><h3 id="fwTitle"></h3><p id="fwText"></p><div class="fwbar hidden" id="fwBar" role="progressbar" aria-valuemin="0" aria-valuemax="100"><span></span></div><ol id="fwSteps" class="hidden"></ol><div class="btns" id="fwBtns"></div></dialog>
 
 <script>
 "use strict";
@@ -1114,7 +1132,7 @@ ol.steps li::before { content: counter(s); display: grid; place-items: center; w
 const SUPPORTED_MAJORS = [1, 2];   // 1: the board answers META; 2 (rev 33): the page carries the table
 /* The page's version, shown in the footer. "dev" in the repository; tools/publish.ps1 writes
  * "<yyyy-mm-dd> <short commit hash>" into the copy it publishes (never into this file). */
-const PAGE_VERSION = "2026-12-04 542107d";
+const PAGE_VERSION = "2026-12-07 f832163";
 const LATEST_URL = "https://lewisfab.github.io/blynx/", SOURCE_URL = "https://github.com/lewisfab/blynx";
 const ISSUE_URL = SOURCE_URL + "/issues/new";
 const CH340 = { usbVendorId: 0x1A86, usbProductId: 0x7523 };
@@ -1126,9 +1144,10 @@ class SerialTransport {           // Web Serial (config-spec 7)
   constructor(port) { this.port = port; this.onData = null; this.onClose = null; this.closed = true; }
   static supported() { return "serial" in navigator; }
   static async request() { return new SerialTransport(await navigator.serial.requestPort({ filters: [CH340] })); }
-  static async granted() {
+  static async granted() {                     // the CH340 if several ports were granted
     const ports = await navigator.serial.getPorts();
-    return ports.length ? new SerialTransport(ports[0]) : null;
+    const ch = ports.find((p) => { const i = p.getInfo ? p.getInfo() : {}; return i.usbVendorId === CH340.usbVendorId && i.usbProductId === CH340.usbProductId; });
+    return ports.length ? new SerialTransport(ch || ports[0]) : null;
   }
   async open() {
     await this.port.open({ baudRate: 115200, bufferSize: 4096 });   // 8N1, no flow control
@@ -1145,14 +1164,21 @@ class SerialTransport {           // Web Serial (config-spec 7)
           for (;;) {
             const { value, done } = await this.reader.read();
             if (done) break;
-            if (value && this.onData) this.onData(dec.decode(value, { stream: true }));
+            if (value && this.onBytes) this.onBytes(value);               // the bootloader: bytes (firmware update)
+            else if (value && this.onData) this.onData(dec.decode(value, { stream: true }));
           }
+        } catch (e) {
+          /* Line errors are not a disconnect: Web Serial gives a new readable stream and the loop
+             goes on. The controller makes them when it resets (a short low on its TX), e.g. every
+             second while an interrupted update keeps it in its bootloader. */
+          if (!e || !["BreakError", "FramingError", "ParityError", "BufferOverrunError"].includes(e.name)) throw e;
         } finally { this.reader.releaseLock(); }
       }
     } catch (e) { /* a failing read = disconnect */ }
     this.lost();
   }
   async write(text) { await this.writer.write(new TextEncoder().encode(text)); }
+  async writeBytes(u8) { await this.writer.write(u8); }
   lost() { if (!this.closed) { this.closed = true; if (this.onClose) this.onClose(); } }
   async close() {
     this.closed = true;
@@ -1170,7 +1196,12 @@ class WsTransport {               // development only: rev-c/configurator/tools/
       const ws = new WebSocket(this.url);
       let opened = false;
       ws.onopen = () => { opened = true; this.closed = false; resolve(); };
-      ws.onmessage = (e) => { if (this.onData) this.onData(String(e.data)); };
+      ws.binaryType = "arraybuffer";
+      ws.onmessage = (e) => {
+        const d = e.data;
+        if (this.onBytes) this.onBytes(typeof d === "string" ? new TextEncoder().encode(d) : new Uint8Array(d));
+        else if (this.onData) this.onData(typeof d === "string" ? d : new TextDecoder().decode(d));
+      };
       ws.onclose = () => {
         if (!opened) { reject(new Error("port not available")); return; }
         if (!this.closed) { this.closed = true; if (this.onClose) this.onClose(); }
@@ -1180,6 +1211,7 @@ class WsTransport {               // development only: rev-c/configurator/tools/
     });
   }
   async write(text) { if (this.ws && this.ws.readyState === 1) this.ws.send(text); else throw new Error("closed"); }
+  async writeBytes(u8) { if (this.ws && this.ws.readyState === 1) this.ws.send(u8); else throw new Error("closed"); }
   async close() { this.closed = true; if (this.ws) this.ws.close(); }
 }
 
@@ -1756,7 +1788,8 @@ async function handshake() {
   if (S.readOnly) {
     const newer = major > Math.max(...SUPPORTED_MAJORS);
     banner("ro", "b-warn", `Read-only: this controller's firmware speaks a newer or older language (protocol ${S.id.proto}) than this page (${SUPPORTED_MAJORS.join(", ")}.x). ` +
-      (newer ? "The firmware is newer: get the newer version of this page." : "The page is newer: update the controller's firmware.") + " Nothing is changed on the controller.");
+      (newer ? "The firmware is newer: get the newer version of this page." : "The page is newer: update the controller's firmware.") + " Nothing is changed on the controller.",
+      newer ? [] : fwActions());
   } else clearBanner("ro");
   /* protocol 2 (rev 33): the page carries the settings table; the board names it (meta=) */
   S.metaLocal = major >= 2;
@@ -1765,7 +1798,8 @@ async function handshake() {
     const newer = +S.id.meta > META_VERSION || !S.id.meta;
     banner("ro", "b-warn", newer
       ? `Update the setup page: this controller's firmware has settings this page does not know yet (settings table ${S.id.meta || "?"}, this page knows ${META_VERSION}). Reload this page, or open the latest version at ${LATEST_URL}. Nothing is changed on the controller.`
-      : `Update the controller's firmware: it uses an older settings table (${S.id.meta}) than this setup page (${META_VERSION}). Nothing is changed on the controller.`);
+      : `Update the controller's firmware: it uses an older settings table (${S.id.meta}) than this setup page (${META_VERSION}). Nothing is changed on the controller.`,
+      newer ? [] : fwActions());
   }
   const g = await b.cmd("GET");
   S.values = {}; S.bad = {};
@@ -2646,7 +2680,594 @@ function renderBoard() {
   const mem = { ok: "saved", blank: "never saved", corrupt: "damaged", migrated: "from older firmware", newer: "from newer firmware" }[S.id.eestate] || S.id.eestate;
   const rst = { por: "power on", bor: "supply dip", wdt: "watchdog", sw: "firmware update", updi: "programmer" }[S.id.rst] || S.id.rst;
   b.innerHTML = `<dl class="kv"><dt>Hardware</dt><dd>Rev ${esc(S.id.hw)}</dd><dt>Firmware</dt><dd>${esc(S.id.fw)}</dd><dt>Protocol</dt><dd>${esc(S.id.proto)}${S.readOnly ? " (read-only)" : ""}</dd>
-    <dt>Settings</dt><dd>${esc(mem)}</dd><dt>Last restart</dt><dd>${esc(rst)}</dd><dt>Serial</dt><dd>${esc(S.id.sn)}</dd></dl>`;
+    <dt>Settings</dt><dd>${esc(mem)}</dd><dt>Last restart</dt><dd>${esc(rst)}</dd><dt>Serial</dt><dd>${esc(S.id.sn)}</dd></dl>` + fwOffer();
+  const fb = $("btnFw"); if (fb) fb.onclick = fwUpdate;
+}
+
+/* ------------------------------------------------------------------ firmware update (Q18; firmware/boot/README.md)
+ * The page carries one release image (FW_RELEASE, written by tools/embed_fw.py from the build). Update:
+ * settings exported to a file, BOOT (refused by the firmware while a signal, hazard or brake is active or
+ * while moving), then Optiboot's STK500 subset over the same port, as firmware/upload.py: the bootloader's
+ * version says where it runs the application (an image for another layout is refused before anything is
+ * written); the first page is written as a stub (jmp 0) and gets its real code last, so an interrupted
+ * update leaves the controller waiting in update mode; every page read back and compared; then the page
+ * reconnects and offers to restore any setting that changed. Retry looks for the waiting bootloader
+ * without BOOT; if it does not answer, the page shows the hazard-button recovery steps. */
+/* FW_RELEASE:begin (tools/embed_fw.py writes this block) */
+const FW_RELEASE = { version: "0.4.2", date: "2026-12-04", tier: "optional", note: "Firmware updates from the setup page. No change to how the controller works.",
+  app: 0x300, boot: 0x29, length: 29568, sha256: "1671df12e7571e3834a2c4781b30e53263394f5504c26ae7653109dbdbaacb46",
+  image: "PcAAAGHAAABfwAAADJRYMVvAAAAMlGMxV8AAAFXAAAAMlGowDJSBME/AAABNwAAAS8AAAAyUvjEMlJswRcAAAEPAAABBwAAAP8AAAD3AAAAMlJsvOcAAAAyU" +
+    "LzA1wAAAM8AAADHAAAAvwAAADJRuMQyUlzEpwAAAJ8AAABEkH77P782/3+Pev4CRAQGA/fzPiO2V4IS/kJMAARjjoOC44+rh9ucCwAWQDZKoMLEH2fct46jg" +
+    "uOMBwB2SqTmyB+H3DpQlMgyU9DWbz8+T35MgkXk6MJF6OsCRdzrQkXg6IyuJ8UCRfzpQkYA6KuAkn/ABJZ/wDREkwJF7OtCRfDroF/kHAPVgkYE6cJGCOiaf" +
+    "oAEnn1ANESQgkX06MJF+OoQXlQeg9CwbPQvcAa4bvwsOlEU1ThtfC5oBQOBQ4A6UgzXCD9MfzgHfkc+RCJXpAfrPj5Kfkq+Sv5LPkt+S75L/kg+TH5PPk9+T" +
+    "ANAPks233reLg0kBWgEJgxqDgJGKPIEVafEgk/s8kJL8PECT/Tywkv48EJL6PBCS+TxhFanxi4GBFZHxgeCAkwc9gJP5PMgBjN+cAajus+AOlEU1YJMDPXCT" +
+    "BD2AkwU9kJMGPYCS/zyQkgA9oJIBPbCSAj0QkWE8EREVwBCS+TwPkA+QD5Dfkc+RH5EPkf+Q75DfkM+Qv5CvkJ+Qj5AIlRCSBz3nz4CR+jyBES3AgJH7PJCR" +
+    "/Dygkf08sJH+PIgWmQaqBrsGAfGB4ICT+jyQkQc9kRUJ9LHAgJNwPICTcTwgkVs6MJFcOqjus+AOlEU1bA19HY4dnx1gk3I8cJNzPICTdDyQk3U8gJGQPIEV" +
+    "CfTGwIuBgRUJ9LHPAJFxPAEVCfSsz4HggJP5PImBmoEZ35wBQOBQ4AIwIfQiDzMfRB9VH6jus+AOlLE1YJMDPXCTBD2AkwU9kJMGPYCS/zyQkgA9oJIBPbCS" +
+    "Aj2Akfo8gRUJ9IbPATAB9SCRWzowkVw6gJFZOpCRWjooGzkLDpRFNcCQcjzQkHM84JB0PPCQdTzGDtce6B75HsCScjzQknM84JJ0PPCSdTyAkXA8gRUJ9F/P" +
+    "4JFzOkDgUOCaAeEV0fCAkf88kJEAPaCRAT2wkQI9lAGlASgbOQtKC1sLoJF1OrCRdjoOlLE1Li8w4EDgUOAOlIM1gJEDPZCRBD2gkQU9sJEGPSgXOQdKB1sH" +
+    "CPQwzxCScDyAkQc9gRUJ9ELAgeCAk2o8EJORPCPPgJH5PIEVCfRiz4CRcDyBFQn0Xc+AkXE8gTAJ8FjPIJFbOjCRXDqAkVk6kJFaOigbOQuo7rPgDpRFNcCQ" +
+    "cjzQkHM84JB0PPCQdTzGDtce6B75HsCScjzQknM84JJ0PPCSdTw1z4CR+TyBFQn07M6Akfo8gRGEz+fOgeCAk2o84878ARCCEYISghOCFIIIlfsBI+D1leeV" +
+    "KpXh9+gP+R9ncCHgAcAiD2qV6veAgYIrgIMIlZwBSOpd72SfwAFln5ANdJ+QDREkgFqVQbkBDpRvNWY5cQUQ9GbpcOCbASZZMQkpNULgNAcQ8CjlMuDJAWXg" +
+    "cOAOlG81qQFIG1kLygEIlZwBSOVS4GSfwAFln5ANdJ+QDREkuQEOlG81YjNxBRD0YuNw4JsBIlMxCSE1MQUQ8CDlMODJAWXgcOAOlG81qQFIG1kLygEIlc+T" +
+    "35P8Aa7ltO8Yli2RPZHsASmTOZPOARKW1u+qMb0HofeEiYEwYfSK4YKPE46GiYEwQfSK4YSPFY7fkc+RCJWE4vPPhOL3z8+T35P8AekBjOCGn9ABh5+wDREk" +
+    "nQEiWjtA2QEUlo2RnZHaAY2TnZPZARaWjZGdkYiDmYNtMHEFUfSEiYEwYfSO4ZDgiIOZg9+Rz5EIlW4wcQUp9IaJ8s+H4pDg889vMHEFSfTfAaxbv09tkX2R" +
+    "gIWRhVff589gMnEFMfffAaxbv09tkX2RgIWRhXLf28/Pkt+S75L/kg+TH5PPk9+T7AGLAfwB7Fv/T8CA0YDohPmEtgHHATbfLo0/jYIXkwcw9I6Pn4/4AYGB" +
+    "gGiBg7YBxwFP38Bc308ogTmBgheTBzD0iIOZg/gBhIGBYISD35HPkR+RD5H/kO+Q35DPkAiVr5K/ks+S35Lvkv+SD5Mfk8+T35PNt963zlXRCc2/3r+MAXsB" +
+    "b5ZOr1+vb5eB4JDgBTIRBQzwoMCeAStaP0+uAUlaX0+4AY3kmuNb32mWjq2frWmX6Bb5Bgj03sBnlo6tn61nl44VnwUI9NbAjOCAn/ABgZ/wDREk4lr7QIKF" +
+    "g/2KwIrk7eT6494BEZYBkA2SipXh9/gB7g//H1HgpS6xLKwOvR7qDfsd4ILxgsgBBJcElwj0e8BuASDlwg7RHMYBmN5qls+uapfIAQqXApcI8JTAbeBw4Aow" +
+    "EQUR8G7gcOAx4I7hkODjFhHwh+KQ4PsB7g//H7Esoy6sDr0e6g37HSCBMYGCF5MHOPSAgxGCapaPrWqXnS103oXgapbvrWqX/S3eAaVbv08BkA2SipXh94Xg" +
+    "/gHlW/9PapavrWqXvS0BkA2SipXh94XgapbvrWqX/S1vlq6tv61vlwGQDZKKleH3iuT+ATGWreS64wGQDZKKleH3gOCQ4MJa30/Nv96/35HPkR+RD5H/kO+Q" +
+    "35DPkL+Qr5AIlccBZeBw4A6UbzWJKwn0bs+C4JDg5s9NhV6FK4U8hazjsOAOlEU1bZZsr32vjq+fr22XKYU6hdoBDpRFNW2WrKy9rM6s36xtl2oVewWMBZ0F" +
+    "MPCPhZiJhBeVBwjwYc+E4JDgv88EMBEFIfACMhEFCfCIz2qWb61ql30tzgEBlr3egM+D4JDgrc+AkXs6kJF8OiCRfTowkX46KBc5B3DwIJF/OjCRgDqAkYE6" +
+    "kJGCOigXOQcw9IDgkOAIlY7gnO4IlYTinO4IlX+Sj5Kfkq+Sv5LPkt+S75L/kg+TH5PPk9+Tzbfety6Xzb/ev4wBTgGG4IgOkRzEAbLdfoBYAS7lwi4k79Iu" +
+    "4SzxLI2GnoY14IMukSz1ASGRMZFfAfYBhIGVgSgXOQcw8IaBl4GCF5MHCPCjwP3g7xbxBEH0+AGEiZTigTAJ9JrhgOAKwP7g7xbxBBn0+AGGifPP9gGQhYGF" +
+    "9QEyl5CDgYN+grcBjYWehX3dfoD/7+8a/wqM4MgO0Rzl4u4W8QQx9pzlyS6U79kuXgH/768avwr2AeGQbwHxLJ4BJV8/T6UBtwHIAeDd9wHuD/8f4A/xH4uF" +
+    "nIUggTGBRQGCF5MHQPSAg5GDfoK3AY2FnoVL3X6A/uXPFvTv3wbZ9m2FfoXIAQne+AFEhVWFIoUzhazjsOAOlEU1awF8ASCFMYXaAQ6URTVsFX0FjgWfBSjw" +
+    "hoWXhYQXlQdg9IXg+AGChxOGiuCEhxWGhOGGhxeG8O5/Kn6CheD+ATaW1AEBkA2SipXh9ymBOoFLgVyBbYFw4IDgkOAuls2/3r/fkc+RH5EPkf+Q75DfkM+Q" +
+    "v5CvkJ+Qj5B/kAiVgoWD/3rPyQG0AQ6UbzUAlwn0c8/1ASgbOQsykyKTZ8/vkv+SD5Mfk8+T35MA0ADQANDNt963jAF7AU6DN93u5fTvmAGChULggv9B4KOF" +
+    "ai9kD3cndx/LAX6BeBcZBoDwtwFqD3Ed2wGMkdkBjZMdkkIwMfTbARGWTJHZAY2TTZM8li5fP0+27+ox+wfZ9u6B6TJI8NcBmJYskfgBho2XjZIrho+Xj8gB" +
+    "JpbNv96/35HPkR+RD5H/kO+Qyc6R4IEwCfCQ4IHgYREBwIDgiSsIlZHggjAJ8JDggeBhEQHAgOCJKwiVkJFiPICRYTyYK4HgkREBwIDgCJWAkVw9kJFdPZ9w" +
+    "gJNcPZCTXT0gkeM6ITCR9JBhgJNcPZCTXT153okrSfCAkVw9kJFdPZBogJNcPZCTXT0IlSIwEfSQYuvPJDBp95Bk589L4m3ueuOH6ZrjZ9/Sz0CRPj1QkT89" +
+    "IeAw4PkBAsDuD/8fipXi988BmgEuIzkjIytp9E4rWStAkz49UJM/PfsBIIExgYIrkyuAg5GDCJWWL2bgaA8h4DDgAsAiDzMfapXi9yCVMJVgkT49cJE/PSYj" +
+    "NyMgkz49MJM/PYQwefSB4ICTOj2Qkzs9kREYwBCSPD0vfCCTPj0wkz89CJXoL/Dg5F7yTJEVWfARjpSJnz8R9LoBrc+fX5SLkzDQ9wiVFIqRjZ8/gfRB4FDg" +
+    "AsBED1UfipXi90CVUJVCI1MjQJM+PVCTPz0IlZ9fkY+RMDnz68+Pkp+Sr5K/ks+S35Lvkv+SD5Mfk8+T35PsAUoBeQH5ARCCEYISgvgBEIIRgsiA2YDWAeLi" +
+    "/eOR4EDgLZGAkSw9Lz859EQwCfBRwCuFIRUJ9E3AKS8glYIjgJMsPYCRLT2CI4CTLT1PX5kPMpZFMCn3joWBEVDAjIWBEQTAgJE6PYERTcCNhYEVIfAQkjo9" +
+    "EJI7Pa+FuIncli2RPZHelyEVMQWB9ICRPj2QkT89j3ybf4CTPj2Qkz89EJI8PRCSOj0Qkjs9ioGBEUnAEJIcPRCSID3fkc+RH5EPkf+Q75DfkM+Qv5CvkJ+Q" +
+    "j5AIlSgvKSMR9ICCkYKJK4CTLD0ggTGBtAFiG3MLYjNxBQj0rM+AkS09iSumz4CROj2BFdHwgJE7PYEVsfCAkTw9jz9p9LgBhOD13u+F+ImAoZGhAZdJ9LgB" +
+    "heDs3gXAj1+Akzw9gzBw9xCSOj0Qkjs9lM+AkRw9gRUJ9JbAiYmBFUnwgJEgPYEVAfEQkhw9EJIfPajPgJEdPfYB6A/xHZCBnz8p9IQwMfSLhYEVGfCB4ICT" +
+    "ID2AkS49kJEvPZQBKBs5CyUxMQUI94/PSolbiRCSHD2AkR09QD5/41cHqPCQkR49kzCJ8JHgkJMcPZCTHz0j4CCTHj2Aki49kJIvPfcBkIOBgyKDcM+QkR89" +
+    "kRUZ8RCSHz1APl9DePC4AYpf35HPkR+RD5H/kO+Q35DPkL+Qr5CfkI+Qfs6oAWDg35HPkR+RD5H/kO+Q35DPkL+Qr5CfkI+Qj86EMHn0WJYtkT2RITAxBdn0" +
+    "JuUw4GHgQhdTBwjwYOCoAeLP6uDw4IIwEPDr4PDg7g//H+oP+x8ggTGBITAxBTH0KOQx4OfPIusx4OTPLuUy4OHPkJEhPXCRLT1l4GkPi++JD5UwCPSJLwgv" +
+    "EOCoAUdUXED6AUCBRyN58IQwifQhFTEFUfBMhUEVOfBLhUERBMBAkTo9QRVp8J9faRPgz/nO+AHsD/0fQ4FBFRnwR4FBFZnzkeCQkxw9EJIfPRCSID2Akx09" +
+    "kOCEMJHw6uDw4IIwEPDr4PDg7g//H+oP+x+R4CCBMYEhMDEFCfSQ4JkPkJMePYCSLj2Qki89IeAoDyUwCPAg4CCTIT0h4PcBIIOBg5KDv86Ak+05kJPuORCS" +
+    "7zn8ARCCCJWQke85n1+Qk+854JHtOfCR7jkwl1HwnwEvXz9PIJPtOTCT7jmAgxGCCJUJlM+T35PsAYiBgREDwN+Rz5EIlSGW39/3z8+T35MPks233rdpg+3f" +
+    "iYGAXQ+Q35HPkdHPz5Pfk+wBYREIwIiBgRUR8Iw3QfTfkc+RCJVhUImRjDfp9/HPIZa93/DPz5Lfku+S/5LPk9+Tp+iz7yDgMOAGLgcqUfXv6vPvIOAw4KGR" +
+    "sZFg40oXWwfg9CEVMQUh9GAzEfQRlzH03AGiD7MfbJMvXz9PY+/pO/YHSfcoDzkf6QEYgt+Rz5H/kO+Q35DPkAiVShtbC29f3c/NkN2Q7ZD9kODjTBVdBW4F" +
+    "fwXQ9CEVMQU59OAzKfTKlM0ozijPKDn0fAHiDvMe5wHogy9fP0/T7686vQcJ94IPkx/8ARCC0c9MGV0Jbgl/Ce9f28/Pk9+TzbfetyuXzb/ev6wBYOBw4M4B" +
+    "AZaS384BAZZh3yuWzb/ev9+Rz5EIlQ+TH5PPk9+TiwEs4Cif4AEpn9ANESTCWttAiIGZgUvfjeMz3yqBO4EhFTEFefCahZNwYC+SMCH0YeABKwnwYODJAd+R" +
+    "z5EfkQ+RTs/IAd+Rz5EfkQ+Rvs/Pk9+T6wEr38A7geDYB1DwxT6C4NgHQPSP5gvfzgHfkc+RrM+H5vnPhuf3z++S/5IPkx+Tz5PfkwDQANDNt963SYNag5sB" +
+    "IVAxCSUwMQXQ9fwBfAHmDvce64L8gkDgUOCaARCBgO2BD4owYPUxlqrgsOAOlLE1IS8RDzMLIFMxCXsBjAEDLgAMAAjiDvMeAB0QHZcBqAELgRyBDhcfBwn3" +
+    "BC4FKnn06YH6gSCDMYOB4CSWzb/ev9+Rz5EfkQ+R/5DvkAiVgOD0z6+Sv5Lfku+S/5IPkx+Tz5PfkwDQANDNt963/AFpg3qDegErg4DgkOCpgLqAnwGPAWDg" +
+    "cOBuFX8FMfHYAdyQ0RR58Lzn2xZh8NUBXJG7gbEVKfBP60UPSjEI9FBe1RZZ8PkBQIFBFRnxL18/T0w3wff5AQGW2c8PXx9PT++kGrQKb19/T9fP7g3/HUCB" +
+    "QRUR8Ew3Mfckls2/3r/fkc+RH5EPkf+Q75DfkL+Qr5AIlY/vn+/wzw+T/AEVghSCgIGGFxnwYIMigzODgYGGF0HwYRVB8AEVMfCB4IGDgeCEgw+RCJWCgZOB" +
+    "KBs5Cy4xMQW482GDYRHyz4HghYPxzy+SP5JPkl+Sb5J/ko+Sn5Kvkr+Sz5Lfku+S/5IPkx+Tz5PfkwDQANDNt9636C9rg3yDAi8oLjEsYJCePHCQnzwgkaA8" +
+    "MJGhPNMBDpRFNWsBfAHEFtUG4QTxBBjw4SzxLGcBbOBun/ABESSfASZWM0xZAdkBH5a8kbmDsRXR8ZEBL18/T2KfwAFjn5ANESSGVpNM3AGNkZ2RSBdZB0n1" +
+    "1QEeloyRCBMkwM8BjFWTTNwBjZGdkSuBPIGCF5MH0fTVAVCWjJEkls2/3r/fkc+RH5EPkf+Q75DfkM+Qv5CvkJ+Qj5B/kG+QX5BPkD+QL5AIlRmCK4E8gUkB" +
+    "oSyxLCwVPQUeBB8EEPES4I/vJBc1Bwj0b8AgkaI8MJGjPNMBDpRFNWsBfAGEGpUKoQixCBPgjBSdBK4EvwRQ8KAvsOCkU7xAjJGf75gPFOCgwBHgCoMFMRD0" +
+    "NeE6g4/jSC6agUkaUSypgRoTYcDfAaxVs0yNkZ2RK4E8gYIXkwcI8FbAKBs5C9IBDpRFNd8BpFWzTI2QnZCtkL2Qhg6XHqgeuR7fAaRVs0yNkp2SrZK9kozg" +
+    "gp3QAYOdsA0RJM0BhFWTTL0BZVVzTNwBjZCdkK2QvZDbASyRjBSdBK4EvwTw9REwCfBIwDqBoy+w4KRTvECiD7EdjJHfAaZWs0wflhyT7FXzTCuBPIEggzGD" +
+    "P+8jGjMKnOCSnfABk53wDREk5lbzTECDUYMOkxKWjJNOz98BplazTFGWHJKUAdIBDpRFNaEssSxFARMwCfCnz0YBVwEx4IMakQihCLEIn8+MGJ0Irgi/CNwB" +
+    "jZKdkq2SvZIvX9sBLJOpz6/johuKgagXaPSgL7DgpFO8QIyRn++YDxPglTEI8LDPhuGuz7DgpFO8QIyRE+Cozw+TH5PPk9+T6gGpASAv5Or846DgsOBw4KgX" +
+    "MPC+Ad+Rz5EfkQ+RnM6LAQouAsAWlQeVCpTi9wD/DcAAgRGBDBcdB0H0AoETgQQXFQcZ9JSBkhcZ8BGWPJbfzyzgKJ/AAREkrAFMVVNMKp/wASuf8A0RJOxV" +
+    "80zaAQGQDZIqleH3hlaTTPwBgInfkc+RH5EPkQiVkJHiO5QwiPQpLzDg+QHuD/8f5lL0TICDIg8zH/kB5VL0TGCDn1+Qk+I7CJXPk9+TANAA0M233reJg5qD" +
+    "a4N8g43nm+Ny3ImBmoGO3IuBnIEAlzHwJJbNv96/35HPkYTMJJbNv96/35HPkQiVz5Lvkv+SD5Mfk8+T35MA0ADQzbfet4yDaYN6gxQvK4OA75njTNyMgYER" +
+    "OcCB4J/vkQ+SMAjwgOAB4JuBlTAI8ADgCCOF5JzuWdyJgZqB5dyA4j7cGDAI9ByDbIGB75LvZtyA4jXcg+WR7wEVSfCLgegv8ODuD/8f5lv7QICBkYE93ICR" +
+    "7zmQ4CSWzb/ev9+Rz5EfkQ+R/5DvkM+QCJWI5JzuLNyAL5DguNyM5JzuJtzHAbPcj+ac7sEQ4s+M45zu388Pkx+Tz5O8AeCRFj2P744PhzAI8F7A4VD/C+4P" +
+    "/x/iVPxAwIGQkRc9IJEZPTCRGj1JL0wPVSdVH9oBqg+7H6xZvUARlkyREZeK4EifoAERJIsBAhsTCwQXFQfg8CQPNR+BgZ9fSC9Pc5QXEPOQ4If/389AkRg9" +
+    "T19Akxg9o+Cw4Ib9AsCi4LDgShcbBojyEJIYPc7PIJMZPTCTGj2Qkxc9jJGQkRg9kTBp9JgvmQ+acCgvIH+SK4aVhXCJK8+RH5EPkQiVkjDR95gvn3C5849h" +
+    "9c+A4PPPlico4KwBiA+ZH1f/BMAx4oMnMOGTJyFQqfcIlZwBrAFJX19PgOD5AS9fP0+QgYkn6C/w4OxZ/kCAgUIXUweZ9wiVoJGrObCRrDntkf2RvAEUlo2R" +
+    "nZEJlM+T35MA0A+Szbfet4qDm4Ps34mDioGbgQGW598pgTgvyQEPkA+QD5Dfkc+RCJUkL6CRqzmwkaw5Epbtkf2RqwG8ARKWjZGdkQmUr5K/ks+S35Lvkv+S" +
+    "H5PPk9+TANAA0M233rdsAVsBSYNag/sBEIIQ4I/v+C7vLBuCHIKLgZyBjA2dHbLfjz8J9E3A6YH6gRCCK4E8gSMwMQUJ9ELAIS8w4CpfP09LgVyBQhdTBzD0" +
+    "GTMg9GgvxwF333wBi4GcgQGWi4Ocg4A0kQXB9sYBmN+ENZNEyfQZM7j0xgEGloEPkR2O344VnwV59PUBEoPGAQKWe9/1AYGDxgEEloHf9QGDg5SDgeCAgySW" +
+    "zb/ev9+Rz5Efkf+Q75DfkM+Qv5CvkAiVGC/FzyuBPIEjMDEFCfC2zx/v5ODrgxyCoM/vkv+SD5Mfk8+T35PAkeE60JHiOiCX6fHsgf2BjoGfgQmVgRE2wMCT" +
+    "qznQk6w5gJEdO4EwCfBcwMHg0OCAkRs7gREBwMDggOTYn9AtyJ/ALdEpESQgkRw7kJEaOwHgEOApF2j1Yi9w4P4B4g/xHYIvj3GSG9Di2BudFwj02S9pUXVM" +
+    "TS/PATXfgJEcO40PgJMcO9+Rz5EfkQ+R/5DvkAiV4S7xLM4BgQ+RHQHf9wHvUfVMkeAmgSgTkOAJIx9fgJEaOxgXaPOD4AEVefCAkRs7gJPkOoCR6zqQkew6" +
+    "gJPlOpCT5joQkuM6guCAkx070c8gkR47kJEfO0IvSStR8oDgUOABwI9fugEILgLAdpVnlQqU4vdg//bPQeAILgHARA8KlOr3NC8wlVIvUyNQkx47kyOQkx87" +
+    "OOCDn8ABESQkI7wBIRVh8GNVdkxI4IBYn0/fkc+RH5EPkf+Q75DKzm9UdkxE4IxXn0/zzw+TH5PPk9+TiwEo4IKf4AERJMNV1kyIgZmB+wGAg5GDKoEigyuB" +
+    "I4MsgSSDLYE+gSWDNoMXggGWgfTOAQiWIeA5kT8/EfD4ASeDyBfZB8H335HPkR+RD5EIlc4BYN6fgYkXsfOB4PgBh4Pyz5jgiZ/wAREk41X2TICBkYEIlY+S" +
+    "n5Kvkr+Sz5Lfku+S/5IPkx+Tz5Pfk8233rdsl82/3r+GLkmPWo8gkY89gheRBQjwY8CgkJA9sJCRPaIasQioDrkeIeBhEQHAIODpjfqNIIMl4CifgAEpnxAN" +
+    "EST4AelZ8kxAgUQ2ufWBFNnwwSzhLPEsAeAg4EDgtwGB4DbdnAHJAWyWzb/ev9+Rz5EfkQ+R/5DvkN+Qz5C/kK+Qn5CPkAiVgO+Z44DZheSc7pzZxQEp2oHl" +
+    "nO6X2fgB5lnyTGCBcYH4AehZ8kyAgZDgMdogke85MODVz/gB5lnyTOCA8YDYAadZskz4AehZ8kzBLAyRIIG1AYgtws98AeIa8QiAkSI7h/8fwIDgkODoGvkK" +
+    "IJEhOzDggOCpAQguAsBWlUeVCpTi90D/B8DhFPEECfR6wPHg7xrxCAGWiDCRBWH3IOAw4J7PU9+Lj5yPgJEgO6gusSzBLNEsAODFAQwsAsCWlYeVCpTi94D/" +
+    "LMCcLIwtPt8rjTyNKBs5C4AvkOD+ATGW4A/xHeAP8R3eAVGWoA+xHQCXCfREwFKRQpFCF1MHuPGsAUQPVR/+ATGW5A/1HyCDMYOeAS9eP0+CD5Mf/AGQgg9f" +
+    "/+/PGt8KKODCFtEEIfaAL5Dg4BbxBAjwl8/+Ae4N/x2+AW9ff0+BicregeCBEAHAgODpjfqNgIPugP+AaYF6gcwkw5QNgSyBS4FzzwGXQoNTg06REZZMkxGX" +
+    "uc9A4FDgv8+A75njv9iJ5Zzu29hOz2+Sf5KPkp+Sr5K/ks+S35Lvkv+SD5Mfk8+T35N4LuYuagEQkSI7F/03wCjgEgLgAREkw1XWTIqBhxEmwIuBhhMjwIyB" +
+    "jz+J8I9fjINNg96CzgEM3Y+DIeABwCIPGpXq94CRHzuCK4CTHzvfkc+RH5EPkf+Q75DfkM+Qv5CvkJ+Qj5B/kG+QCJWBL5feXAE/76MaswoClhH0oSyxLPCQ" +
+    "IDvQkSE7jy2NK4CVgREDwNEVsfGNL8DgkOCcAQwuAsA2lSeVCpTi9yD/KMCI4MifgAERJANVFkz4AaCCsYJyguOCgeCEg8WC1oLIAcDc+AGHg4HgDC4BwIgP" +
+    "CpTq95CRHjuYK5CTHjv4KvCSIDuAlY0jgJMhO8CTIjuoz89fzc+BL0zejAFhLIEskSzP74YtRd6YASgbOQvJAc8/WfCCFpMGQPDEAWOUOOBjFgn0vs9MAe3P" +
+    "xi33z/wBRI1VjWDgcOBED1UfZh93H0A2iu5YB2EFcQUg8EBWWk5hCXEJkeBAM1VHYQVxBQjwkOCDjYkjCJXPkt+S75L/kg+TH5PPk9+TANAA0M233rdsAQCR" +
+    "XD0QkV09gJFvOpCRcDqJKwn0AH5ilWYPZg9gfGuDgJFPPIEVsfH2AYaBgRErwIDjlOCAI5EjiStB9fuB8WD7g4CR+zuQkfw7IJFRPSEVYfAgkVI9MJFTPawB" +
+    "QhtTC0Q2UQUQ8BCSUT0rgSlwCfSDwFuBUP9mwFL/bcAh4Ib/Z8CA4GzAjOOX4NTPK4ElYCuD188OlBEHgRWZ8oCRfDyBFXny9gGChYEVIfCAkWM8gRU58vCR" +
+    "YTz5gyCRYjwqg2Ivjy8OlP0GjIPhLPEsgRU58PYB8IX8g4Xk6C6B4PguaoGJgQ6UBweBFUnwKujiKiLg8ir2AYGF/IH4K/yD24BolNP4LIEhFXHwgeac407f" +
+    "gREUwMcBgCORI4krEfBolNX424KOzyCRfTwwkX48gJF/PJCRgDwoFzkHYPc7gThh0y7oz+uB5PsiJyD55f2XzyEVCfSWz/uB9vuIJ4D5gXAkls2/3r/fkc+R" +
+    "H5EPkf+Q75DfkM+QCJUfcAErYfCXcJwBJF8xQCA1MQVA8IxbkkCANZEFGPCAkVE94s+B4ODPL5I/kk+SX5Jvkn+Sj5Kfkq+Sv5LPkt+S75L/kg+TH5PPk9+T" +
+    "zbfetyuXzb/ev3wBTYNeg2+DeIfcAW2QfZDtkf2RQIRRhIaNl43fAaBcv08tkT2Rso25h0SNSodAkZ48UJGfPEQWVQZx9ECRoDxQkaE8JBc1Bzn0QJGiPFCR" +
+    "ozyEF5UHofBAkp48UJKfPCCToDwwk6E8gJOiPJCTozwQkqk8EJK1PBCSwTwQks080wEdkQyRYC+BLw6U/QaBFRHw8wGDjYuDiYNgL4EvDpQHB4EVGfDTAVuW" +
+    "jJGMg4qDieLILozj2C4XAR7vgSyRLLEsEjDY9PcBhYEKhaEsgRGgLvcBgoWBFbHw0QEbloyR9gGAgxIwCPBJwNcBFpaMkYEVCfRDwI/vgINAwNcBFJaMkQmF" +
+    "48/oLYuG3gERlqgNuR2MkYEVCfSGwIgtjX/XAYEwofAYloyRgRWR8MMBV96BEYDA6i3w4ORT/ECAgZ/vmA+VMQjwd8CG4XXAGZbrz9MBXpYtkT2RFJdNkV2R" +
+    "Ci1rLY4vbtn2AYCDgeCQ4AuEAsCID5kfCpTi97gq/++PGp8KH18v78Ia0go/7yMaMwpE4IQWkQQJ8JTP1wEXloyRF5eBEZXAGpaMkRqXgRUR8B+WjJGAky08" +
+    "gJGaPIEV6fCAkZw8kJGdPO2B/oHoG/kLzwFg4HDgiDv74J8HcPCcAasBKFs7QNIBDpRFNWA2ek6BBZEFEPAQkpo8K5bNv96/35HPkR+RD5H/kO+Q35DPkL+Q" +
+    "r5CfkI+Qf5BvkF+QT5A/kC+QCJUSMED01wEWloyRgRUZ8I/v9gFfz4CRmjyBFQn0eM+B4BIwCPCA4JCRmzyJE3DPgJGcPJCRnTwtgT6BKBs5C8kBYOBw4Ig7" +
+    "O+CTB2j04C/w4ORT/ECAgZ/vmA+VMQj0huHWAYyTeM+cAasBKFs7QNIBDpRFNWA2uu57B4EFkQUw99cBEpYtkT2R2QGsW79PDZC8kaAtSOVS4KSfkAGlnzAN" +
+    "tJ8wDREkqwFIz4/vcM8gkWE8IRW58CHgIJOLPCCRhjwwkYc8QJGIPFCRiTxiG3MLhAuVC2CTjDxwk408gJOOPJCTjzwQkmE8EJJqPBCSazwQknA8CJWQkWE8" +
+    "mBdZ8ECThjxQk4c8YJOIPHCTiTyR4JCTijyAk2E8EJJqPIHggJNrPECTbDxQk208YJNuPHCTbzwQknA8kJF8PJERBsCAk3w8EJJ9PBCSfjwIlc+T35MPks23" +
+    "3reJg8sBugGo3xCSizyJgYCTYjwQkmM8EJJ7PBCSejyAkXw8gREHwIHggJN8PBCSfTwQkn48D5Dfkc+RCJXPkt+S75L/kg+TH5PPk9+TagF7AZCRZTwILxDg" +
+    "k/8hwEkvR3xAk2U8lPsiJyD5MOAgFzEHsfCV/wPAtgHHAW7f+AHuD/8f71nzTMWK1oqB4N+Rz5EfkQ+R/5DvkN+Qz5AIlfgB7g//H+9Z80zFitaKkJFjPJEV" +
+    "ifAQkmI8EJJjPIEVSfCI44CTZTwQkns8EJJ6PIDg3c+I4vbPkJFiPJIwEfWQkWU8l3CVMNn0IJFmPDCRZzymAUIbUwuaASw9NUCA9IEVYfCO4YCTZTwQkmI8" +
+    "EJJjPBCSezwQkno8uM+O4PPPgODxz5EwCfSxz5HgiSfIL9Dg/gHvWfNMgY2BFXnxzA/dH89Z00yNiZ6JlgEoGzkLyQGEP5FAEPWmAbcBguBM3y2JPomAkWU8" +
+    "h3CGMHn0gJFmPJCRZzypAUgbWQvKAYw9lUAg9IfggJNlPIDPheCAk2U8IJNmPDCTZzx4z/gB71nzTIHggY+Uzy+SP5JPkl+Sb5J/kp+Sr5K/ks+S35Lvkv+S" +
+    "D5Mfk8+T35MA0A+Szbfet7guli5Jg2gBeQGoAQCRgzwQkYQ8FgEgGjEKIJGTOjCRlDoqgzuDwJKDPNCShDwQkWU8E/8UwOEv8ODk++4n/yfh+e9Z80yFiZaJ" +
+    "tgFoG3kLywGEP5FAGPAXfBCTZTyBL4NwgVCZCwKXYPSAkWY8kJFnPPYB6Bv5C88BjD2VQAjwGHPr4/zjpue84yfkPOOAgYEVCfES/x/AjZGdkRKXugFoG3kL" +
+    "ywFhL2NwYzCJ9Ig1kkBg9IqBm4GJKynwgeCQkWI8kjAJ8IDggJNjPBDgA8CINZJA2Pc2lhKWLhc/B7n2EJNlPICRejyBFWnwgJF2PJCRdzz2Aegb+QvPAYQ/" +
+    "kUAQ8BCSejyAkXs8gRVp8ICReDyQkXk8lgEoGzkLyQGEP5FAEPAQkns8EJKKPBCSizwQkpA8QJGROlCRkjoo5TLgQp/AAUOfkA1Sn5ANESSAk388kJOAPCCR" +
+    "VTowkVY6YJFrOnCRbDomn6ABJ59QDTafUA0RJEgPWR9BNmruVgcg9IQXlQcI9MoBgJOBPJCTgjyAkXw8gRXB8ECRfTxQkX480QEOlEU13AHLAYQPlR+hHbEd" +
+    "gDZ67pcHoQWxBQjwD8GAk308kJN+PICRRjyBFZnwgJFkPIERD8DAkmg80JJpPICRYzyBFQn0/8AQkmI8EJJjPBCSZTyAkUc8gRWx8CCRZTwi/RLAgJFkPIER" +
+    "DsCAkWg8kJFpPLYBaBt5C8sBiDWSQAj0GMEQkmU8sRBJwRCSkTzq4/zj6oP7g4DgqiSjlKgO6oH7gZCBkRV58HCQjzqmAbcBC96BEV3AgJFhPIERC8GmAbcB" +
+    "ii2z3eqB+4GBgYEVCfRPwICRYTyKEUvAgJFrPIEVCfRGwECQbDxQkG08YJBuPHCQbzzGAdcBhBmVCaYJtwkQkms8gDnx4J8HoQWxBQjw7cAQknE8IJFXOjCR" +
+    "WDqg5rruDpRFNSCRfzwwkYA8rQH6AeIb8wtuG38LgQmRCSCRVTowkVY6QOBQ4A6UgzVCDlMeZB51HkCScjxQknM8YJJ0PHCSdTyB4ICTcDyAk5A8KoE7gSpf" +
+    "P08qgzuDgeAy4KMSis+AkXA8gRWh8YCRcTyBFbnwgJFyPJCRczygkXQ8sJF1PJEUCfQOwYINkx2hHbEdgJNyPJCTczygk3Q8sJN1PICRcjyQkXM8oJF0PLCR" +
+    "dTymAbcBSBtZC2oLewvKAdsBt/0HwLEQBMEQknA8geCAk2o8kJKFPFmBUREHwRCSkTyAkWE8gRUJ9ADBgeCAk2o8gJF8PIEVYfAgkX08MJF+PICRgTyQkYI8" +
+    "KBc5Bwj08cC2AccB1tztwIBWmk6hCbEJ5c6AkWI8gREfwKYBtwGB4BfdgJFlPIIwefSAkWY8kJFnPPYB6Bv5C88BjD2VQCD0g+CAk2U87M6B4ICTZTzAkmY8" +
+    "0JJnPOTOEJJiPIDgETCB9yCRZjwwkWc8pgFCG1MLmgGB4Cw9NUAI8IDgiA/hzyMwCfDnzoqBm4GJKwn04M6AkWI8gRUJ9NvOgeCAk2M8186KEQfAcRQJ9PDO" +
+    "geCAk2o88M7x4H8W98/h4I09lUChBbEFCPDi4OCTcTzrX/Dg7g//H+Nb9UwggTGBqO6z4A6URTWbAawBGc9wkDc8oJA9PErjXONKg1uDYSzqgfuBgIGBFSHw" +
+    "pgG3AYYtxNyB4IYNKoE7gSpfP08qgzuDZiRjlIIwWfeQkZE8kTAx9HEQI8AQkpE8kOAEwJIwEfShFMHzIeCSMAn0IOCiIpCRYjyREf/OkJFhPHEUgfChFBnw" +
+    "iS+REQHAgeCJF4nwpgG3AUTcEJJrPO3OcSzoz6EQ9M+RFQn05s6B4ICTajzizhCSajzfziCRhTwhFQn0+c6MGZ0Jrgm/CYg7m0ChBbEFDPDvzsYB1wGIVJRP" +
+    "r0+/T+DOgJFhPIEVCfT8zpHgkJNqPBCScDyAk5E89M6AkWo8gRH/zoCRYjyQkWE8iSsR9BCSfDwPkA+QD5Dfkc+RH5EPkf+Q75DfkM+Qv5CvkJ+Qf5BvkF+Q" +
+    "T5A/kC+QCJXPk9+TANAA0M233rdpg3qDi4Ocg4CR2DyQkdk8oJHaPLCR2zwBlqEdsR2Ak9g8kJPZPKCT2jywk9s84JHwPPDg7FLzTIGJjz8R8I9fgYuAkdw8" +
+    "kJHdPKCR3jywkd88gJPgPJCT4Tygk+I8sJPjPImBmoGrgbyBgJPcPJCT3Tygk948sJPfPICR5DyPPxnwj1+Ak+Q8IJPzPDCT9DxAk/U8UJP2PCSWzb/ev9+R" +
+    "z5EIlU+SX5Jvkn+Sj5Kfkq+Sv5LPkt+S75L/kg+TH5PPk9+TzbfetyuXzb/ev22DKYM6g0uDXIOMLGUBXAGRLCCR1DyAkdc87YGeEmHAKBch8YCR1TyQkdY8" +
+    "SYFagUgbWQvKAUg8UQXA8CCT1zwhERTASYBagGuAfIBY7EUOURxhHHEckgGjASgbOQtBCVEJuQHKAZcBqAFd3yCR8TwwkfI8YJHwPOvg8ODHAYIbkwuENpEF" +
+    "CPBewCCT8Twwk/I8YJPwPICR8zyQkfQ8oJH1PLCR9jyXAagBKBs5C0oLWwvJAdoBgRQJ9HDAiT6TQKEFsQUI9E7AEJL3PBCS+DyB4JCR5DyREQHAgOCAk+Q8" +
+    "ScDVAU2QXZBtkH2QKBfp8ICR1TyQkdY88gHoG/kL6DzxBZjwIJPXPCERD8CSAaMBKFM/T09PX08uGz8LQQlRCbkBygGXAagB/t7VARSWjJGAk9Q8QJLVPFCS" +
+    "1jyTlLXgqw6xHGbPLFk/T4YvkOABlr8BDpRvNWgvjFKTTNwBUZYckozPgJHkPIIwEPUQkvc8EJL4PCuWzb/ev9+Rz5EfkQ+R/5DvkN+Qz5C/kK+Qn5CPkH+Q" +
+    "b5BfkE+QCJUQkvc8EJL4PIk+k0ChBbEFGPOQz+Xu/ONA4FDgmgGA4GgXKfCQgSkPMR1BHVEdj18xloswqfe2AYDgkOBILFEsPAEkMTEFQQVRBdDwDpRUNZIB" +
+    "owEOlIM1pOKw4A6UsTWjASjuM+AOlIM1yQHaARCXEfCP75/vgJP3PJCT+Dysz4CR3DyQkd08oJHePLCR3zy8Ac0BbFB+T49Pn08AkeA8EJHhPCCR4jwwkeM8" +
+    "YBtxC4ILkwuDAXMB45RoPlPgdQeBBZEFOPCjASjuM+AOlIM1eQGKAZYBpOKw4A6URTWSAaMBDpSDNbkBygGXAagBu8+B4ICTAAaAk0AGEJKqORCSoTkQkp85" +
+    "EJKgOYCTqTkIlfsB/F6AgQiV+wH8XoCRAhCB/fzPIREGwI3pk+CEv5CTABAIlSFQ2gGNkYGTrQHyz4CRAhCGlYFwCJUQkgEKj+OAkyYEiuGAk0YECJXPk9+T" +
+    "gJFAAIERAcCMs5/jkJNAABy6g/24wIH9uMCE/bjAhfuIJ4L5gJOVOeDfj+OAkyEEiuGAk0EEiOGAkwICgeCAkwMKj++AkyYKgJMnChCSAQqD4ICTCgqL4ICT" +
+    "AAqA6ICTBgSAkwEEgOKAk0YEgJNBBIjtIeAw4IS/IJNhAICRAQGA/fzPgJEAAYUwgfCB4ICTljmAkQEBgP38z4jtleCEv5CTAAGAkQEBgP38z4CRYQCBMDHw" +
+    "iO0h4DDghL8gk2EAj+mf4ICTXAqQk10KEJJRCtHg0JNVCtCTUArE4MCTFQTAkxYEwJM2BMCTNwSC5YCTQgbQk0oG0JMKBkrfgOGAkwIEjuCAk4IBQ+BAk5IB" +
+    "guCAk0EKkeGQk0QK0JNFCkCTQAqgkSMRkJEBApFgkJMBAoCTBQSAkwEEwJMCBLovuw+7CybhMeAOlKs1dlqLT59PZy94L4kvhZV3lWeVhZV3lWeVYJMICHCT" +
+    "CQhAkwcIgOiAkwUIgOyAkwYIi+GAkxMB35HPkQiVguBNz4HgS8+D4EnPj7f4lCCRkTkwkZI5QJGTOVCRlDngkVoK8JFbCpCRVgqQ/wjAL18/T09PX0/gkVoK" +
+    "8JFbCo+/pO+x4A6UsTUj4PaV55UqleH3bg9/H4EdkR0IlZCRCjmfX593IJELOSkXQfDgkQo58ODmV/dMgIOQkwo5CJXPk9+TANAPks233rdJg2qDe4PqgfuB" +
+    "gIGBERLA+YHxFSHwjeDc34rg2t+AkQUIgGKAkwUID5APkA+Q35HPkQiVKoE7gS9fP08qgzuDyN/hzx+Tz5Pfk4CR7TuFMQjwhOHIL9Dg4JHrO/CR7DvoD/Ed" +
+    "EIEQgpCR7TuYG5CT7TtAke47kRFA4GCR6ztwkew7gOCQ4Lbf4JHrO/CR7DvsD/0fEIOAkes7kJHsO4wPnR+Ak+s7kJPsO4CR7TuBEQnAgJHvO4EVKfAQku87" +
+    "geCAk5c935HPkR+RCJWQkQo5gJELOZgTBsCAkQQIhfuIJ4D5CJWA4AiVSuRQ4GfpeuON5JrjDpS7NYkrOfSB4JCR4zqREQPAgOAIlYHgCJXfku+S/5IPkx+T" +
+    "z5Pfk8233rcsl82/3r+Mh4DvmeMOlGQJjIWCMAn0zcAI8E7AgRFjwIXonO4OlIMJQJH7O1CR/Dtgkf07cJH+O84BAZYOlLEJzgEBlg6UgwmK6JzuDpSDCWCR" +
+    "Wz2A6ZzuDpScCWCRFzyP6ZzuDpSPCWCRGzyF6pzuDpSPCYvqnO4OlIMJgJEcPJCRHTwOlBIKgeuc7g6UgwmAkRg8kJEZPA6UEgqAke85kOAsls2/3r/fkc+R" +
+    "H5EPkf+Q75DfkAiV7IXlMAn0n8D8hfMwCfTmwCDh0i6A4PQwQfSQkVw9geCREQHAgOBA4dQuCODlwGCRDjxwkQ88h+uc7g6UVApgkRA8cJERPI7rnO4OlFQK" +
+    "YJESPHCREzyC7JzuDpRUCmCRFDxwkRU8huyc7g6UVApgkRo8i+yc7g6UjwmB7ZzuDpSDCYCRXj2QkV89DpQSCoftnO4OlIMJgJFgPZCRYT0OlBIKje2c7g6U" +
+    "gwmAkQg9ZOCBER7AgJFjPGfggREZwICRmjxl4IERFMCAkWI8Y+CBEQ/AYJFhPGEwWfBiMEnwgJFHPYERBMCAkU49YOCBEWbggu6c7g6UnAl1z4Dhne4OlIMJ" +
+    "auTmLmTv9i4J4hzj0Sz3AYCBkYEOlIMJiuMOlG0J+AGAgZDgDpQSCtOU9eDfFgn0WM+C4OgO8RwPXx9PjOIOlG0J5c+G4Z3uDpSDCYCRIzyQkSQ8DpQSCo3h" +
+    "ne4OlIMJgJElPJCRJjwOlBIKgJEnPI9w+C6H4p3uDpSDCY3tne7xFEHxDy0Q4Ozg/hbA8I/jDpRtCcgBDpQSCoCRJzyAMSDwjeKd7g6UgwmAkSg8gRUJ9BfP" +
+    "heOd7g6UgwkSzwAPER/4Ae5c+0CAgZGBDpQSCo/ikO8OlIMJ4M+AkVw9kJFdPYkryfCI55zuDpSDCTjg0y6A4ADgEOCR4Oku8SwNFXDwjIWEMAnw7M6B3mgv" +
+    "jOOd7g6Ujwnlzo7nnO7mz0CRXD1QkV09lwEALgLAIg8zHwqU4vckIzUjIyt58IEVGfCM4g6UbQn4Ae4P/x/sXvtAgIGRgQ6UgwmB4A9fH0/Pz++S/5IPkx+T" +
+    "z5Pfkw+Szbfet4wBgeDYAYyTIJF4OyUwCfSvwGD1IjDR8Y3vgg+CMGD1AJF5OxCRejskMAnwlcCYAS9fP08gk3k7MJN6OwEr4fSAkXw7CC8Q4IDvmeMOlGQJ" +
+    "+AHuD/8f41v1TGCBcYHIAQ6UKAqAke85kOAIwCcwCfS6wCgwCfTPwIDgkOAPkN+Rz5EfkQ+R/5DvkAiVgJF5O5CRejuJK4H3gO+Z4w6UZAmAkXs7gTDQ9ITk" +
+    "ne4OlIMJh+CQ4A6UEgqH5p3uDpSDCYCR7zmQ4CCRezsvXyCTezsjMAjwucDYARyS0M+R9Y/mne4OlIMJ4JHjOvDg7g//H+lR/UCAgZGBDpSDCYnnne4OlIMJ" +
+    "Me/jLjvj8y7XAe2RfQHile9w8ODqUv1AgIEOlG0J9wExl+CB73Dw4OpS/UCAgQ6UbQnr7/vj7hX/BTH3v8+O553uDpSDCWCR8DuC7JLvDpScCbTPBTIRBQjw" +
+    "jM+YAS9fP08gk3k7MJN6O2zPgJF5O5CRejuANJEFCPB8z4DvmeMOlGQJgJF5O5CRejuJKyH0hOid7g6UgwmE4PgugOIOlG0JgJF5O5CRejucAS9fP08gk3k7" +
+    "MJN6O4RTnED8AYCBkOAOlBIK+pRJ94HgIJF5OzCRejsgNDEFCPSA4NgBjJM/z5CRezuWMAjwRM+VMAnwgOD4AYCDgJF7O5HgmA+Qk3s7D5Dfkc+RH5EPkf+Q" +
+    "75BWzYmDrgFPX19PYJF7O4CReTuQkXo7DpSPDwCXCfQkzymBMuAyGyCRezsvXyCTezsjF0XPEJJ7OyCReTswkXo7L18/TyCTeTswk3o7Dc/vkv+SD5Mfk8+T" +
+    "35MA0ADQzbfet4mDmoOLAY7l6C6E7/guG4IcgvcBgIGRgfwBAZAAIOn3MZfoG/kL4BfxBzn0qAFpgXqBDpS7NYkrgfCLgZyBAZaLg5yDnODpDvEc64H8gbWX" +
+    "AfeP75/vi4Ocg4uBnIEkls2/3r/fkc+RH5EPkf+Q75AIlYCT6zuQk+w7/AEBkAAg6fcxl+gb4JPtO2CT7jvhEQjAYRU58EHgbOh97oDgkOBIzG/MCJX/kg+T" +
+    "H5PPk9+T2C/2LooBwJGPPefm/eOA4JDg1DaJ9cgwSPBD4lDgbOZ944fmneMOlMg1wVCB4IwPgJOPPSXgwp/AAREk/AHpWfJM0IP8AehZ8kzwgvwB51nyTCHg" +
+    "IIOGWZJM/AEAgxGDgJGQPZCRkT0BloCTkD2Qk5E9IcABljWWjBdo9iCB0hP5zyGBLxH2zyXgKJ/wASmf8A0RJOdZ8kwggS8/EfAvXyCDJeAon/ABKZ/wDREk" +
+    "5lnyTACDEYPfkc+RH5EPkf+QCJW/ks+S35Lvkv+SD5Mfk8+T35OMAcDgIeDiLvEsARURBQn0YcDIAY4hnyGJKwn0VcDHAYCVkJUIIxkjxTAI9F3ACfRewJrv" +
+    "2S7cDtLgyzAg8AnwQ8DRLNTgbC+C4A6Uzwxgkfs7cJH8O4CR/TuQkf47IJH/OzCRADxAkQE8UJECPGIbcwuEC5ULuyS6lMssiD4j4JIHQPQo7jPgQOBQ4A6U" +
+    "gzWyLsMuSy1cLW0tjS9C34CRQD2QkUE9nAEuIT8hIyth9I4pnymAk0A9kJNBPUstXC1tLY0vDpSpEM9f7gz/HMAxCfCbz9+Rz5EfkQ+R/5DvkN+Qz5C/kAiV" +
+    "3C7R4KzP0SzT4KnPj5Kfkq+Sv5Lvkv+SD5Mfk8+T35MPks233rdGl2j0gOAPkN+Rz5EfkQ+R/5DvkL+Qr5CfkI+QCJWgkOo7QJHlO1CR5jtgkec7cJHoOyCR" +
+    "6TuAke07gRE8wLCQ2TswkeI74JHjO/CR5DuAkfs7kJH8O6CR/Tuwkf47fAGNAe4O/x4BHREdoRQ58SCT6TtAk+U7UJPmO2CT5ztwk+g7geCAk+o7gi+X2xCR" +
+    "6TsfXxCT6Tth4BYwCPRg4IDvmeOe3oHgFjAI8IDggJPqO4CT2TsBwBzbgeClz7EQV8AxFQn0PsAQkdo7AJHbO4DvmeMOlGQJiuid7g6UgwlhL43one4OlJwJ" +
+    "gOIOlG0JYC8RERfAguyS7w6UnAlh4IDvmeNu3kCR4jtBUECT4jtQ4EQPVR9s7Xvjiu2b4w6UyDXLz3DgZg93HxEwQfRpUX1A+wGAgZGBDpSDCeDPbF57QPfP" +
+    "MJeh8EwBXQGEGpUKpgq3CmrwTg9fH2EdcR2EG5ULpgu3CxLwpwG4ASDggM8gk+k7QJPlO1CT5jtgk+c7cJPoOxCS6juAkXg7gRUJ9DrPhjDR9YCRHTuQ4JwB" +
+    "IlAxCSIwMQVo9BCSHTsQkpI9Apdp8I3nm+MOlGQJheqd7g7AAZcJ9B/PEJKSPfPPDpRCB43nm+MOlGQJjOmd7g6UgwmB4ICTeDuB4JCReDuZMAnwgOCAk+87" +
+    "EJLZOxCSeDth4I3nm+Pt3VjPh3+BMGHzzgEBlmnciSs58xmBYS+A75nj392B4BgnEJPZO0bP5uP84yvi3wEdkiqV6fdgkzg8cJM5PGCTPjxwkz88YJNEPHCT" +
+    "RTxgk0o8cJNLPGCTUDxwk1E8YJNWPHCTVzyB4ICTXjwIlZ+Sr5K/ks+S35Lvkv+SD5Mfk8+T35PNt963apfNv96/geCIj84BCZYOlJED4+7644Dk3wEdkoqV" +
+    "6feE5ZTvgJPhOpCT4jqAk6s5kJOsOY/vgJPkOn4Bs+HrDvEcrgFIXl9PtwGA4JDgDpQiDq4BSF5fT74BYl9/T4DkkOAOlCIOjoWbiZEVIfGBFUnwiYmaiS6J" +
+    "P4mCG5MLEfAK8HzAhwGB4A4VHwUJ9IDggJPkOvgBI4E0gSCT5Towk+Y6kYGYMAj0bcCN5JrjDpT1A4TgCcCBEWHAjeSa4w6U9QOYjYLgiRuAk+M6nerpLpnj" +
+    "+S4A6BDgyAEOlPIN1wGNk30BD18fTwA8EQWp9xCSIDsQkiE7j++AkyI7AOAQ4GgBfgG/7+sa+wpWAaOUtwGALw6UUA+IhdcBgRUJ9G7AgJEhOyotAC4BwCIP" +
+    "CpTq94IrgJMhOw9fH08IMBEFOfeF4P4BOZYBkA2SipXh9ymBOoFLgVyBbYFw4IDgkOBqls2/3r/fkc+RH5EPkf+Q75DfkM+Qv5CvkJ+QCJWOAQJfH0+Bz/Dk" +
+    "j59wAREk2AESlpyQvOKbFhDwK+KSLu3u+uPpj/qPwSzRLKkssSz24O8O8RzKFNsEkPBJLW3ueuON5JrjDpSvBimHOodLh1yHbYf4AYGBhzCB9IDgds/HAYwN" +
+    "nR0OlPINqY26jY2TqY+6j7/vyxrbCt3Pg+Bmz4mBmoGPP5gHCfSXzyCRIDtKLQAuAcBEDwqU6vckKyCTIDsgkSI7J/0GwJwBLBk9CQnwCvSCzwCTIjtsAX7P" +
+    "z5Pfk4CRHTuBMAn0aMCAkeQ6jz8J9GDAgJHlOpCR5joBliTlIJPnOiPkIJPoOifgIJPpOiviIJPqOoCT6zqQk+w67e76498BHZIqlen37eT6467ltO8n6Trj" +
+    "QIEylhuWjJGQ4OwBw1HVTEiDTpEal0L/B8CCUZVM7wEil0mB7AFIgxyWLhc/B0H3gJFsOoCTFTuP75/vx+7a4/4BIZZggQ6U0Q0r48gx0ge594CTGDuQkxk7" +
+    "g+OAkxo7geCQkeQ6kRGA4ICTGzsQkhw7geCAkx0735HPkQiVgeCQ4KLPgOD4zy+SP5JPkl+Sb5J/ko+Sn5Kvkr+Sz5Lfku+S/5IPkx+Tz5Pfk8233rfql82/" +
+    "3r+QkHM6IJGWPS+nIRUp8JCRlT2B4Jgnn6cOlBEHgRETwICRTTqAk2I9gJFPOoCTYz2AkVE6gJNkPYLggJNlPYCRUzqAk2Y9QJADPFCQBDxgkAU8cJAGPICQ" +
+    "GjxgkRc8MJAWPOCQGDzwkBk8EJJZPBCSWDyAkV48gRUJ9EvAEJJePGCTXzxgk1U8YJNUPECSVjxQklc8geBS4+UWU+D1Bgj0gOCAk2A8vuCrLrzjuy4W4+Eu" +
+    "HOPxLgrlwC4M49AuEODVAY2RnZFdAYA7seCbBwj0RsCFPpJACPREwILg1gGNk20BYy0SMAn0RMBgkVU8YRUJ9D/AYJFgPGEV2fH9Aehf/k+QgWHgkTBx9YIw" +
+    "kfFg4DDAgJFfPIEV0fBhEQfAEJJUPBCSVTwQkl88sM+AkVY8kJFXPKIBSBtZC04xUQUI9KnPEJJfPIHggJNYPKPPAOCSAaMBhOWc4w6UEgubz4Dgvc+B4LvP" +
+    "kjAR9IEVz8+BMHHyAOCSAaMBxwEOlBILH1+24OsO8RwUMAnwms8B4JIBowFoLY7knOMOlBILIJBVPICQSTzq4/zjIuU84zEsgIGBEYjAgYE4KjaWLhc/B7n3" +
+    "0JBYPNEUWfAQkkA9EJJBPYHggJNRPUCSUj1QklM976XhFRnwguAhFBHwgeCCJYCTQj2Ak1s9oJB1OrCQdjogkQc8MJEIPECRCTxQkQo8ySxyAYMBYJENPICR" +
+    "CzyQkQw8DpRcGICR9zyQkfg8kRACwIDgkOCAk149kJNfPYCR2DyQkdk8oJHaPLCR2zyAk2A9kJNhPUCRVj1QkVc9YJFYPXCRWT2EF5UHpge3B6nwgJNWPZCT" +
+    "Vz2gk1g9sJNZPZEUWfAQkj09gJE+PZCRPz2Xf4CTPj2Qkz890RSx8IHggJNHPUCSSD1Qkkk9EJJNPRCSTD0Qkks9EJJKPSEQN8AQkkc9BsA4LnjPgJFHPYER" +
+    "9c+AkZg9gRUJ9PbAgJGSPYER8sCAkVo9gRENwALegRUJ9OrAEJKYPYHggJNaPYCRkj2BEeXAgJEdO5DgnAEiUDEJIjAxBQjw28AQkh07EJJaPQKXCfBZwQ6U" +
+    "QgfRwICROjyBFTnwgJFKPY8/GfCPX4CTSj2AkUA8gRU58ICRSz2PPxnwj1+Ak0s9gJFGPIEVOfCAkU09jz8Z8I9fgJNNPYCRUjyBFTnwgJFMPY8/GfCPX4CT" +
+    "TD2AkUg9kJFJPZIBKBs5C8kBiDiTQQj0ms8Qkkc9MJFKPSCRSz2AkUw9keAxEQHAkOBB4CERAcBA4JQPQeCBEQHAQOCUD0HgUJFNPVERAcBA4JQPkTAJ8HrP" +
+    "IRXZ8Y3vgg+DMAj0W8CK74IPgzAI9FrAKVBv73/vgeEjMAjwZ8+Q4PwB7g//H+Nb9UwggTGBbz92Bzn0QeAhFTEFCfBA4GQvcOBiF3MHCfRRz64BT19fTw6U" +
+    "mASJKwnwSc+B4ICTmD2Ak049QJJPPVCSUD0OlBsHPc+BFaHwne+YD5MwMPGa75gPkzAo8ZfvmA+TMCDxjFBg4HDggzAI8CnPiODAzzEVCfQkz43vgw+DMMDw" +
+    "NlBh4HDgMzAI8BrPieCxz2DgcOCA4K3PYeBw4PvPYeBw4OXPYuBw4OLPY+Bw4N/PYOBw4OvPgJFaPYERF8+AkQg9gJNkPMCQAzzQkAQ84JAFPPCQBjyGAZcB" +
+    "Qi1gkU88gJFiPQ6U9hQAkV49EJFfPUCQ2DxQkNk8YJDaPHCQ2zyAkWI9gTBB9Lsks5SAkYs6kJGMOokrCfSxLJEUafCAkXk6kJF6OokrCfRRwA6UpwWcAYHg" +
+    "IysJ8IDgkgGjAWstgXAOlCgCgJGLPIEVCfRHwJEUwfGAkYw8kJGNPKCRjjywkY88gDGXQqEFsQX48ECR2DxQkdk8YJHaPHCR2zyAkfs8kJH8PKCR/Tywkf48" +
+    "SBdZB2oHewdR9ICRPT2PP8n0vgFoXX9Pi+AOlEkHiKWZpQCXCfCi2YHgIJFePTCRXz0jK3n0gOANwA6UGwd4z4HgtM+PX4CTPT2DMEDz4c+REOrPOC8xcICR" +
+    "ZTwgkUM8gzBR8IcwCfDKwICRNzyBEYCRPTwoLyFwgJFxOpCRcjoAl2nwIRQJ9LzAMRG6wICRRz2BEbbAgJFOPZHgiSfAkAM80JAEPOCQBTzwkAY8sJBSPKCQ" +
+    "TzxAkQg9QRUJ9PrAgJEJPZCRCj2gkQs9sJEMPaYBtwFIG1kLagt7C9sBhS+WL6svsOCmlZeVh5WmlZeVh5XgkZU643Dw4O4P/x/kX/tAQIFRgYQXlQehBbEF" +
+    "iPSxEA/AoRANwCEUWfAxEQnAgJE6PIERBcCAkUA8gRUJ9GvAEJIIPQCRXj0QkV89QJFTPLEUCfRmxICRgzqQkYQ6iSsJ9F/EgJGVPIEVAfFAkJY8UJCXPGCQ" +
+    "mDxwkJk8tgHHAWQZdQmGCZcJKwE8ASCRhTowkYY6qO6z4A6URTW7JLOURhZXBmgGeQYI9LEsgJFzOpCRdDqJKwn0MsSxFAn0McQgkYc6MJGIOlrgUp/AAVOf" +
+    "kA0RJAgXGQcI9CPEgeCAk5I8gJOVPMCSkzzQkpQ8QRECwKEQsMAQkpI8wJKWPNCSlzzgkpg88JKZPA/EgOA5z4DgkOBLz4CRRjyBFQHxgeCAkxA9wJIRPdCS" +
+    "Ej2AkRE9kJESPbYBaBt5C8sBIJFHPCEVgfEQkhA9iDWSQGD0xgGIWZpDgJMOPZCTDz0EwICRED2BEePPIJEOPTCRDz3GAYIbkwuIOZpDCPRkz4CRDT1IL1Dg" +
+    "T19fT49fQzBRBQjwgOCAkw09KFY1TCCTDj0wkw89UM9oPnNA8PIQkgg9EJIQPaYBtwGB4A6UHhQQkmU8Qc8hEQPAEJITPTzPIJETPSERCcCS4JgbkJMTPcCS" +
+    "FD3QkhU9L8+A/QTAguCAkxM9Kc8hMAnwJs+AkRQ9kJEVPfYB6Bv5C88BiDubQAj0Gs8QkhM9IJMIPcCSCT3Qkgo94JILPfCSDD0Qkg09wJIOPdCSDz0QkhA9" +
+    "tgHHAQ6UzxMQkmI8EJJjPBCSZTwQknw8EJKaPPfOgJGTPJCRlDzWAagbuQvNAYAys+CbB6jwEJKSPIBSk0CWAacBKBs5C0EJUQnJAdoBIJOWPJCTlzxAk5g8" +
+    "sJOZPEnDZOZw4A6UbzVglWFwQ8OQ4IHDJeAOw5wBN3CS/wbAj++X4PwB4hvzC58BROA2lSeVSpXh9/kB5FP8QICBhjEI9IDgi6OKo4mjiKOxEAjAgeAuMgj0" +
+    "FsOBlQErCfSA4IyjMJIbPUCRAzxQkQQ8YJEFPHCRBjzOAUWWDpROEiCRAzwwkQQ8QJEFPFCRBjwoqzmrSqtbq4CRQj2CMKnwIRBFwYCRQz2QkUQ9oJFFPbCR" +
+    "Rj0oGzkLSgtbC8kB2gEFl6EFsQUI8DTB6eL844Xg3wEdkoqV6fcepu6l4JMuPIninOOJg5qD64PujYCQfTyQkH48oSyxLECRVTpQkVY6mgGl4LDgDpRFNWqn" +
+    "e6eMp52nQJB/PFCQgDw1ASCRjTowkY462gEOlEU1bKt9q46rn6tkAXUBzAzdHO4c/xyaAargsOAOlEU1aK95r4qv+S9NjUER8cBsqX2pjqmfqYYWlwaoBrkG" +
+    "mPCCAZUBiqWbpaylvaWkAbUBhA+VH6Yftx9B4AgXGQcqBzsHCPRA4E2j4RUJ9OnAgObIForu2AbhBPEEMPCQ5skamu7ZCuEI8Qioraqnua27p+qt7Kf9p0YB" +
+    "VwGA40guhedYLsqk26TspP2kyAzZHOoc+xzh4EwUXQRuBH8ECPDKwODgyMAxFAn01MIgkRs9IRUp8CCRFj0oFxkGUfCAkxY9EJIXPRCSGD3Akhk90JIaPYHg" +
+    "j4+Akfs7kJH8Ow6UZg3gkRY94RVR8OFQ/wvuD/8f4lT8QLGAt/q7JLD4/gGwlkDgUOBoL3DglC+q4EIwCPCr4LDgqg+7H6NbtUwtkT2RIys59SgvIHKF/wvA" +
+    "sRRZ8TCRGD0yMDnxkXAh4JMTIOAhlSGTT19fT0QwUQXp9iCRZTowkWY6IytR9bEUsfCYL5Byhf8iwICRGD2CMJnwkOAcwJsBBC4CwDWVJ5UKlOL3JpUiC97P" +
+    "L+/cz4b7iCeA+YEVafMhFFnzkeAgkYk6MJGKOiMrCfSQ4JGVnKO3zoKVgXDuzyDmOu5A4FDgDpSDNWAzdUeBBZEFWPRv73DgROBQ4M4BgJYOlNk1geCPj1XC" +
+    "YOBw4PTPLqbUzrHgvqfRznDmxxZ67tcG4QTxBFD0pgG3AYitma2qrb8vkwEA4xXnD8+mAbcBQFZaTmEJcQnxz0ypXaluqX+phBaVBqYGtwYI8CfP7qPQkGE8" +
+    "wJBiPFCQfDx+AV/v5Rr1CoMBNwEA+0QkQPhsLY0tAP8NwQ6UBweBFQn0C8FRFAn0CMGPjYERBcGB4NcBE5aMk/gB513zTICBjz8J9P7AgOD+ATiW4A/xH4Fw" +
+    "gIMPXx9P/+/vGv8KBDARBaH2gJGSPIyHgJFPPI2HgJFSPI6HgJFTPI+HjeSa44iLmYuAkR88iouAkSA8kJEhPIuLnIuOAQhdH0+eAStdP09IqVmpaql7qcMB" +
+    "DpS6B4ilmaUAlxHwDpQSH42hgJMwPI6hgJMxPI+hgJMyPICRPj2QkT89SC9FcFDgIeBFKwn0IOAgk1Q9QeAoLypwMOAjKwn0QOBAk1U9EJFdPRB/n3AILxkr" +
+    "gJNcPRCTXT2AkW86kJFwOokrCfQAfoCRTzyBEQvADpQRB4ERB8AfcAErIfSAkVE9gRU58G6lzgFFlg6UcRGAkzU8gJEXPIERfsAhEHzAgJEWPIEReMCAkUM8" +
+    "gRF0wICRlj2BFSnwgJGVPYEVCfRrwICRHTuBMMHwgJEeO5CRHzuJK5CReDuJK5CR7TuJK2H0gJGYPYERCMCAkVo9AJFOPRCRTz2BFRHwAeAQ4A6UEQeBEUnA" +
+    "L6UhEUbAgJEIPYERQsAA/UDAgJEDPJCRBDygkQU8sJEGPECRQz1QkUQ9YJFFPXCRRj2EG5ULpgu3C4Q2kQWhBbEFOPGB4ICTMzwQkjU86pbNv96/35HPkR+R" +
+    "D5H/kO+Q35DPkL+Qr5CfkI+Qf5BvkF+QT5A/kC+QCJUOlP0G8s73ATOCgOADz/4B5A3xHYWh/s4QkjM8289B4DosNCaxFAn0As6B4I+PAJGJOhCRijqR4CMr" +
+    "CfCQ4AEVEQUJ9IDguS64IkCRDj1QkQ89xgGEG5UL/gGwliTg3wEdkiqV6fcgkQ09ITAJ9PbMCPTyzCbgKw0wkRY9MhMCwIkrUfQgkxY9EJIXPRCSGD1Akxk9" +
+    "UJMaPcYBDpRmDZDhsRABwJzgmCP+AXWWngEnXj9PT++A/UOHhpUxli4XPwfJ94HgkRHqzIDg6MyxEN3LgJGSPIER4stqLWyPsJAIPYCRmjyBFZnwMRAPwCEU" +
+    "afCAkVs9gjBJ8A6UEQeBEQXAgJGVPYERAcCxEBCSmjyB5pzjjYuei43kmuOPi5iPIRQJ9JjMgJFfOpCRYDqJKyHwiC2Q4IEUkfAgkV06MJFeOqkBTX+R4EEw" +
+    "UQUJ8JDgIVAxCYHgIjAxBQjwgOCZj4qPIJFtOjCRbjqCLYohkeAhMDEFCfCQ4Ikji4+AkVQ9gRVB8IHgQJFvOlCRcDpFKwn0gOCNj4CRVT2BFUHwgeBAkW86" +
+    "UJFwOkUrCfSA4I6PH44cooCRYzyBFXHwgJGTOpCRlDoAlzHwkRQJ9CnPASsJ9CbPEJJjPDEssRAnz4CRTj2BFcHwIJFPPTCRUD2mAUIbUwuaAaCRVTqwkVY6" +
+    "DpRFNWAyX+t1B1LghQeRBQj0l80Qkk49MSxHzM+S35L/kg+TH5PPk9+TANAA0A+Szbfet/gu7eT644zkk+DfAZwBHZIhUDBA4ffwkvA7iuD7AaHvu+MBkA2S" +
+    "ipXh9+Pi++ON7N8BHZKKlen3DpTbICmDOoNLg1yDbYOK5O3k+uOn6brjAZANkoqV4fed5MkumuPZLgDgEOD4AYPg9ZXnlYqV4feeAS9fP0/iD/MfgIGQ4JgB" +
+    "J3ACwJWVh5UqleL3gP8HwNYBTZFdkWAvhOYOlKweD18fT7Lgyw7RHAUyEQXZ9oDgkOC8AQ6UuCDh5vzjgePfAR2SipXp94DjleeAk4E8kJOCPICTfzyQk4A8" +
+    "4un844jg3wEdkoqV6ffq6fzjiuPfAR2SipXp9+jt/OOB4t8BHZKKlen3geCAk9c8gJPUPBCS1TwQktY86e/845/g3wEdkpqV6ffo4P3jnuDfAR2SmpXp9+zh" +
+    "/eOW4t8BHZKalen34eX945Pg3wEdkpqV6ffn5P3jmuDfAR2SmpXp94CTQj0QkkM9EJJEPRCSRT0QkkY9gJFNOoCTYj2AkU86gJNjPYCRUTqAk2Q9guCAk2U9" +
+    "gJFTOoCTZj0OlBsHby2A4A6UzwxgkeM6geAOlM8Mj++PDYIwgPSx4BXg+xIW4EDgUOBg4IEvDpSsHkDgUOBg4IEvDpSpEICR4zqCMLH0QOBQ4GDgh+AOlKwe" +
+    "QOBQ4GDgh+Alls2/3r/fkc+RH5EPkf+Q35DPkAyUqRAlls2/3r/fkc+RH5EPkf+Q35DPkAiVz5Lfku+S/5IPkx+Tz5Pfk8233rdnl82/3r8gkXQ74i/w4O1d" +
+    "9EwQgr4BYl9/T64BT19fT4DgEOCCF2D1FDBp8egv8ODtXfRMBMAxlo9fKBcJ8ZCBkDLJ89oB7ZP9k60B6C/w4O1d9EyYL5IXGPQwgTAyafS5L7gbiy/bAY2T" +
+    "vQGSFxD0n18Qgh9fiS/VzzGWn1/rzxEVCfRDwBCSeTsQkno7EJJ7O4HggJN4O43nm+MOlGQJge6d7g6UgwnJgNqAToVQ4CHgtgGK45PvDpS4CnwBtgGE7p3u" +
+    "v+/rFv4ECfRhwOTg7hbxBCTwxwEGlwSXUPQRMAn0U8KN55vjDpRkCY3une7cwPcBNJfoMPEFCPAMwupQ+kwMlKU1guCAk3g7Z5bNv96/35HPkR+RD5H/kO+Q" +
+    "35DPkAiVheDwz4fg7s8RMBH0g+DqzxIwsfYLgRyBb4Vw4MgBDpRPHrgBjz+YB/nwlOCQk3g7gJN8O9nPEjAZ9uuA/IBt43DgxwEOlOA1jAEAlwn0uM/cARyS" +
+    "vAFuGX8JxwEOlE8ebAEBloH0twGI753uZ5bNv96/35HPkR+RD5H/kO+Q35DPkAyU5QzOAQmWDpSRAw9fH0/4AQGQACDp9zGXvwFgG3ELLOAsncABLZ2QDREk" +
+    "/AHiWvtA7ov/i4KBk4EAlwn0UcAg4KsBuAEOlLgKnAEBlgn0UMCuib+JGpaMkYNwgjAx9IHgIysJ8IDgKC8w4CqLO4tqiXuJrgFHX19PxgEOlJgEgjCRBbHx" +
+    "gzCRBQnwSMCeAS5eP0+uAUxeX0+2AY3kmuMOlBkEtwGM4J7uDpTlDIDiDpRtCYyJnYkOlBIKh+Ge7g6UgwmKiZuJZ5bNv96/35HPkR+RD5H/kO+Q35DPkAyU" +
+    "EgquAU5eX0/IAQ6UagqBEb/PtwGB4J7uDpTlDI3jDpRtCcgBZ5bNv96/35HPkR+RD5H/kO+Q35DPkAyUgwkElzn0jeeb4w6UZAmK4Z7u6s+KhZmFiSubhYkr" +
+    "nIWJK52FiStp9GeWzb/ev9+Rz5EfkQ+R/5DvkN+Qz5AMlBsHjeeb4w6UZAmE4p7uDpSDCZ3k6S6a4/kuAOAQ4PgBg+D1leeVipXh954BJ18/T+IP8x+AgZDg" +
+    "mAEncALAlZWHlSqV4veA/wnAgOIOlG0J1wFtkX2RyAEOlCgKD18fT7Lg6w7xHAUyEQXJ9r3PDpSnBQCXIfC8AY3inu4Izw6UbBuBEQfAjeeb4w6UZAmL457u" +
+    "is8OlAUigREHwI3nm+MOlGQJiOSe7n/PgeCAk5I9huCpzork5+n6463kuuMBkA2SipXh95DPDpQRB4ERn8CAkU88gREXwICRGjyBERPAgJFePZCRXz1l7H3u" +
+    "iStp9Ing6eDuFvEECfSFzo3kmuMOlPUDcc9s7H3uiOWe7r/OEjAJ8GbOD4UQ4OuA/IAh4KgBtwGN7Z3uDpS4CokrKfQQkuM7EJLkO2jOrgFHX19PuAHHAQ6U" +
+    "agqBFQn0Ss4phTqFyQGEVpEJhTKTQTjwjeeb4w6UZAmE5p7uHs8gk+M7MJPkO4CR+zuQkfw7oJH9O7CR/juCD5MfoR2xHYCT5TuQk+Y7oJPnO7CT6Ds2zhIw" +
+    "CfAfzk+FUOBrgXyBIeCO5p7uDpS4CowBAZYJ9BLOgJFbPYIw8fCAkVU8gRXp8A6UEQeBERzAgJEIPYERGMBAkfs7UJH8O4HggJOaPAEwEQUJ8IDggJObPECT" +
+    "nDxQk508BM5i7X3ugc9p7X3ufs9n633ue88RMGnxT4VQ4GuBfIEh4Innnu4OlLgKfAETMBn1SIlQ4G2BfoEh4ITnnO4OlLgK6Cr5Ku8oCfDLzUDkUOBv73Dg" +
+    "jeqZ4/zWj++Akx47EJIfOxCSIDsQkiE7gJMiO8zNiODIzRIwCfCzze8oCfCwzRCSjz3BzfcBMZfpMPEFCPC4zeJQ+kyoxpqxjuYSmQXAgJGZOYEVGfCBUICT" +
+    "mTmAkS88gREdwBCSmDmAkTU8gRXp8IDigJNFBICRLjyBFTHwgJGZOYEVsfCQ/RTAEJKlOYjjgJMmBILggJNGBAyU5BmAkZg5gWCAk5g538+A4oCTRgTiz+ni" +
+    "/OOA4JDgMOAggW/vYg+sAU9fX0/cAW4/CPRAwKtavkCckYMwUPQhFSnwkJMlBMoBMZbqz5CTJgT6zyEVYfGQk0UEygFFMFEFmfcwkwEKgJEwPIEV+fCQkTI8" +
+    "gJExPCjjIJMmBCLgIJNGBIf9CMCBMPH0gOGAkyUEguCAk0UElTAI8JDgkJOiOYPggJOXOYHggJOlOQiVkJNGBNPPpla2TCyThlqeQNwBjJE4K8rPgzA59IDh" +
+    "gJMlBIjggJMlBN/PgjDQ8oJQgjC484Di9s8Pkg+2D5IfkhEkL5M/k0+TX5Nvk3+Tj5Ofk6+Tv5Pvk/+TIJEQBjCREQaAkao5hDAJ9FzAUPSCMAn0P8CDMNnw" +
+    "gTCB8RCSqjkcwIUwCfRlwIYwwfeAkaU5gjCh9yCTozkwk6Q5k+CQk6U5mOOQkyYEgJNGBOfPhOCAk6o5geCAkwgG/5Hvkb+Rr5GfkY+Rf5FvkV+RT5E/kS+R" +
+    "H5APkA++D5AYlSCTBjgwkwc4guCAk6o5heCAkwYG4c8gkwQ4MJMFOICRqTmBFQn0vM+D4ICTqjmAkaAAj3iAYYCToACE5YCTAgYQkgEGjeHkzyEVMQWJ8EDg" +
+    "UOBg4HDjgeGQ4GjVIJOnOTCTqDmB4ICTpjkQkqk5mM8v7z/v88+G4ICTqjmE4ICTAQaqzx+SH7YfkhEkL5OPk5+TgJFQBpCRUQYgkaE5ITCZ9ICTAjiQkwM4" +
+    "guCAk6E5heCAk0YGIJNIBp+Rj5EvkR+QH74fkBiVIJGhOSIwcfSAkwA4kJMBOIPggJOhOYbggJNGBoHggJNIBufPgJOfOZCToDkQkqE54M+Pk6+Tv5Pvk/+T" +
+    "4OD64IHgg4eq6bnjjZGAp42RgqeMkYSn/5Hvkb+Rr5GPkRiVj5OPt4+Tr5O/k++T/5Pg4PrgguCDh67pueOMkYGnEZeMkYOn/5Hvkb+Rr5GPkY+/j5EYlQ+S" +
+    "D7YPkh+SESRPk1+Tb5N/k4+Tn5Pvk/+TgeCAk1YKQJGROVCRkjlgkZM5cJGUOU9fX09vT39PQJOROVCTkjlgk5M5cJOUOYQvQP0JwJCRkDmfPynwkJGQOZ9f" +
+    "kJOQOZCRmDmQ/1LAkJGPOZEVCfRNwJCRjzmRUJCTjzmQ6JCTBwSQkaU5kTBx9JCRlzmRFVHwkJGXOZFQkJOXOZERA8CS4JCTpTmQkao5kREzwJCRpTmSMHn1" +
+    "kJEABpEVWfGF4ICTqjmQkaAA4JGiOZ948ODhWv5AgIGJK4CToACE5ICTAgYQkgEGhuCAkwYGgeCAkwgG/5HvkZ+Rj5F/kW+RX5FPkR+QD5APvg+QGJWQ6JCT" +
+    "BgS3z0Nwafdk4TrUkREDwIHggJOpOYCRqjmBERXAgJGlOYIwifCAkQAGgRVp8IHggJOqOZTlkJMCBhCSAQaT4JCTBgaAkwgGgJGhOYERyc+AkUAGgRUp8oHg" +
+    "gJOhOZTgkJNGBoCTSAa8z4+T75P/k+Dg9OCBhYGH/5HvkY+RGJWPk++T/5Pg5PTggYWBh/+R75GPkRiVL5Mvty+Tj5Ofk++T/5MgkQEIkJEACICRjjki/wvA" +
+    "geCAk405/5HvkZ+Rj5EvkS+/L5EYlY9fj3cgkYw5gheR8+CRjjnw4ORf9kyQg4CTjjnpz4+Tj7ePk5+T75P/k5CRCzmAkQo5mBMMwICRBQiPfYCTBQj/ke+R" +
+    "n5GPkY+/j5EYleCRCznw4OZX90yAgYCTAgiAkQs5j1+Pd4CTCznqzx+SD5IPtg+SESQPkx+TL5M/k0+TX5Nvk3+Tj5Ofk6+Tv5PPk9+T75P/kyCRTAowkU0K" +
+    "AJFKChCRSwrQkUQKwJGJOM9fz3CAkUQKkOGJJ4CTRAqAkYg4yBcp8QIbEwsOlLgaoJGJOBaVB5UWlQeVYBtxC4EJkQnl4Oqf0AERJKhct0xtk32TjZOdk4CR" +
+    "iTjSldOV0XDon/ABESToXPdM1IPAk4k4/5Hvkd+Rz5G/ka+Rn5GPkX+Rb5FfkU+RP5EvkR+RD5EPkA++D5AfkBiVzbfetyqXzb/evw6U7Rn+ATGWo+Cx4b8B" +
+    "jZGBk60wIeGyB9H3gJGVOdDYeJRB4MQuReDULgniHONQ4+UuVef1LviUgJGQORCSkDl4lIEVCfQywviUgJEEOJCRBTiAkw48kJMPPICRAjiQkQM4gJMQPJCT" +
+    "ETyAkQY4kJEHOICTEjyQkxM8gJEAOJCRATiAkxQ8kJMVPICRnzmQkaA5gJMYPJCTGTyAkac5kJGoOYCTHDyQkx08gJGmOYCTHjwQkqY5kJGlOYHgkzAJ8IDg" +
+    "gJMfPICRozmQkaQ5gJMgPJCTITyAkaI5gJMiPICRpTmDMBH0EJKlOXiUiCcTmYOVjCWAkxY8irGBcICTFzyIJ1KZg5WAkxo8iCcSmYOVgJMbPPiUgJGROZCR" +
+    "kjmgkZM5sJGUOXiUtpWnlZeVh5WAkwM8kJMEPKCTBTywkwY8DpS4GmCTBzxwkwg8gJMJPJCTCjyg4bjjgOAgkYg4kJGJOCkXGfCIMAnwncCAkw084OH44+CT" +
+    "Czzwkww8iDCB9ICRMziQkTQ4oJE1OLCRNjiAkwc8kJMIPKCTCTywkwo8gJEKOJCRCziAkyM8kJMkPICRCDiQkQk4gJMlPJCTJjyAkQABgJMnPICRljmAkyg8" +
+    "gJEDPJCRBDygkQU8sJEGPICT+zuQk/w7oJP9O7CT/juG4uPg/OPfAQGQDZKKleH3gJEbPIEVCfRuwICRAzyQkQQ8gJOTPZCTlD0QkpU9wJKWPQ6Umw74AS3g" +
+    "gi4RkoqU6fcOlHYigJEzPIwlgJMvPICRlz2BFYnw+AGNLBGSipTp9xCSLjwQkjA8EJIzPMCSNDwQkjU8EJIvPI3g6eL8498BAZANkoqV4feV24CRNDyBFQn0" +
+    "YMAOlF4bgRXh8/iUDpTkGYDogJMGBIjtkeCEv5CTQQD/z+CRiDjenvABESToXPdMQIFRgWKBc4FNk12TbZN9k+CRiDjenvABESToXPdMlIGdk5CRiDifX59w" +
+    "kJOIOI9fOs+AkZY9gRUJ9JnPgJGVPYERlc+AkQM8kJEEPCCRkz0wkZQ9ghuTC4U2kQUI9IfPgeCAk5U9EJLjOxCS5DsQknQ7EJJ1OxCSdzuK5Ofp+uOt5Lrj" +
+    "AZANkoqV4fcOlBsHbs+AkTM8gRUJ9K7ADpTkGZDimS6QkkYEEJKYOYDogJMGBBCSAAYQkkAGEJKlOYjjgJMmBILggJNGBITggJMUBMCSEwTAklAEwJISBA6U" +
+    "XhuBFeHzgJEBAZgvkXCA/frPiO2Ev5CTAAHQklAAeJSIlRCSUACAkQEBgP38z4jthL/QkgABEJITBBCSUAQQkhIEEJIUBA6UtxnAkpg5hOCAk485+JSAkJE5" +
+    "kJCSOaCQkzmwkJQ5eJS2lKeUl5SHlICS+zuQkvw7oJL9O7CS/juAkkM9kJJEPaCSRT2wkkY9tAHFAQ6UuCCB4+Hm/OMRkoqV6feAkoM8kJKEPOCSgTzwkoI8" +
+    "4JJ/PPCSgDyI4OLp/OMRkoqV6feD4OHl/eMRkoqV6feB4ujt/OMRkoqV6ffAktc8wJLUPKjus+CUAaUBRdFgk9U8cJPWPICS8TyQkvI8EJJWPRCSVz0Qklg9" +
+    "EJJZPYCSkz2QkpQ9gJGNORCSjTmBFUHwEJJ0O8CSdTsQknc7wJJ2O4CReDuQke07iSsx9JCRjDmAkY45mBNawICRCjmQkQs5iRuAlY93kOAOlJUfDpS4GqsB" +
+    "vAGE4ICTjzmAkZg5gzCh9YCRDDiQkQ04oJEOOLCRDzhKAVsBiBqZCqoKuwrEAdUBgT0n4JIHoQWxBWjwIJEKODCRCzgvPzIHMfAvXz9PIJMKODCTCzggkQg4" +
+    "MJEJOCgXOQcaBhsGQPQQlxHwj++f74CTCDiQkwk4QJMMOFCTDThgkw44cJMPOICRmDmA/wPAg+CAk5g5qJVRzeCRjDnw4ORf9kyAgZCRjDmfX593kJOMOYow" +
+    "OfSQkXc7kRUZ8BCSdzuFz5HgjTAJ8JDgkJN3O5CRdTuNMBHwijDx9JEVufAQknU7EJJ0O4CRdjuBEQzAwJJ4OxCSezuN55vjDpRkCY/nnu4OlIMJEJJ2O2DP" +
+    "DpQlLBCSdDtbz5ERWc/gkXQ74DUY8MCSdTvvz5Hgng+Qk3Q78ODtXfRMgINJz6KfsAGzn8ABo59wDYEdESSRHbKfcA2BHREkkR0IldsBj5Ofk1nQv5GvkaKf" +
+    "gA2RHaOfkA2yn5ANESQIlZkneOCID5kflhcI8JYbiB96lcn3gJUIlaobuxtR4QfAqh+7H6YXtwcQ8KYbtwuIH5kfWpWp94CVkJW8Ac0BCJWh4houqhu7G/0B" +
+    "DcCqH7sf7h//H6IXswfkB/UHIPCiG7ML5Av1C2Yfdx+IH5kfGpRp92CVcJWAlZCVmwGsAb0BzwEIle4P/x8FkPSR4C0JlJnft/8IlYIbkwsIlZPfpZ+QDbSf" +
+    "kA2kn4ANkR0RJAiV+wHcAQTAjZEBkIAZIfRBUFBAyPeIG5kLCJVoF3kHaPT7AdwB5A/1H6QPtR8CwAKQDpJBUFBA2PcIlRLA3AEBwG2TQVBQQOD3CJX8AYGR" +
+    "hhch8Igj2feZJwiVMZfPAQiV+wHcAQLAAZANkkFQUEDY9wiV+JT/z8Us3CznLQouFC4ULjgufy61LMEswyzHLKEs5y0KLhQuFC5zY2FsZS5kbWluPnNjYWxl" +
+    "LmRtYXgAc2NhbGUudmxvdz49c2NhbGUudmhpZ2gAIHNyYz1yYW0ARiAAIG49ACB1cD0AIENMQU1QIABGIC0gY29ycnVwdCAtIG49MCB1cD0wIHNyYz1sb2cA" +
+    "IGZsdD0AIGZsdD0tAFMgdD0AIHB3cj0AaWdufGlnbm9mZnx1c2IAIGlnbj0AIHVzYj0AIHZkZD0AIGlnYT0AIGluPUw6ACxSOgAsSDoALExUOgAgYnJrPQAg" +
+    "c3BkPQAgcGxzPQAgc3Q9AGlkbGV8bGVmdHxyaWdodHxoYXp8cGFydHl8cHJldmlld3xwcm9nfHN0cm9iZQAgb3V0PQAgaGdhcD0AIGhnYXBtYXg9ACB3ZHQ9" +
+    "ACx3aW5kb3cALHJldHJ5ACBkaXJ0eT0ASUQgVFNDIGh3PUMgZnc9MC40LjIgcHJvdG89Mi4wIGVlPQAgbWV0YT0yACBlZXN0YXRlPQAgc249ACByc3Q9AEdB" +
+    "TU1BACEgAFJFU0VUfEVFfEZBVUxUAE9LIFNBVkVEAEVSUiBFRVBST00gdmVyaWZ5AHNpZ25hbF9hY3RpdmUAbW92aW5nAGJyYWtlAG5vXzEydgBpZ25fb2Zm" +
+    "AE9LAEVSUiBDTUQgAEVSUiBTWU5UQVgARVJSIEtFWSAARVJSIFZBTFVFIABFUlIgUkFOR0UgAC4uAEVSUiBPUkRFUgBPSyBDTEFNUABFUlIgQ09ORkxJQ1Qg" +
+    "AE9LIFVOQ0hBTkdFRABFUlIgRUVQUk9NIGJ1c3kARVJSIE5PVE5PVyAARVJSIFJBTkdFAGZyb250fHJlYXIAY2xlYXIARVJSIExPTkcAb2sAYmxhbmsAY29y" +
+    "cnVwdABtaWdyYXRlZABuZXdlcgBGTF9PUEVOAEZSX09QRU4AUkxfT1BFTgBSUl9PUEVOAEJSS19PUEVOAE5PQlJLAEZMX1NIT1JUAEZSX1NIT1JUAFJMX1NI" +
+    "T1JUAFJSX1NIT1JUAEJSS19TSE9SVABXU1NfTk9TSUcARUVfQkxBTksARUVfQ09SUlVQVABFRV9ORVdFUgBDT05GTElDVABGTABGUgBSTABSUgBzd2l0Y2gu" +
+    "bW9kZQBtb21lbnRhcnl8bGF0Y2hpbmcAcG9sLmxlZnQAYXV0b3wxMnZ8Z25kAHBvbC5yaWdodABwb2wubGlnaHRzAGZsYXNoLnJhdGUAY2FuY2VsLnNob3J0" +
+    "AGNhbmNlbC5tZWRpdW0AY2FuY2VsLmxvbmcAcnVuLm1vZGUAb2ZmfGJvdGh8cmVhcnxmcm9udABydW4uc291cmNlAGlnbnxsaWdodHMAbGFtcC5mcm9udABi" +
+    "dWxifGxlZABsYW1wLnJlYXIAbGFtcC5icmsAcnVuLmZyb250AHJ1bi5yZWFyAGZhZGUubXMAcmVhci5tb2RlAHNlcGFyYXRlfGNvbWJpbmVkAGJ1bGJvdXQA" +
+    "b258b2ZmAHBhcnR5AHdzcy5wcHIAd3NzLmNpcmMAY2FuY2VsLmRpc3QAc2NhbGUub24Ac2NhbGUuZG1pbgBzY2FsZS52bG93AGJyYWtlLmZsYXNoAGJyYWtl" +
+    "LmZsYXNoX2dhcABicmFrZS5mbGFzaF9taW5fc3BlZWQAYnJrLmZpdHRlZABjYW5jZWwubGF0Y2hfd3NzAGZhZGUuaW5fbXMAY2FuY2VsLm1hbnVhbABvcHBv" +
+    "c2l0ZXxzYW1lfGVpdGhlcgBmbGFzaC5vbgBvZmZ8d2lnd2FnfHF1YWR8ZG91YmxlfHNwbGl0AHBhcnR5LnRpbWUAMXwzfDV8MTAAAQIEEAgBAgQgEAAQQCAw" +
+    "AAcOCRwbEhU4PzYxJCMqLXB3fnlsa2JlSE9GQVRTWl3g5+7p/Pvy9djf1tHEw8rNkJeemYyLgoWor6ahtLO6vcfAyc7b3NXS//jx9uPk7eq3sLm+q6yloo+I" +
+    "gYaTlJ2aJyApLjs8NTIfGBEWAwQNCldQWV5LTEVCb2hhZnN0fXqJjoeAlZKbnLG2v7itqqOk+f738OXi6+zBxs/I3drT1GluZ2B1cnt8UVZfWE1KQ0QZHhcQ" +
+    "BQILDCEmLyg9OjM0TklAR1JVXFt2cXh/am1kYz45MDciJSwrBgEIDxodFBOuqaCnsrW8u5aRmJ+KjYSD3tnQ18LFzMvm4ejv+v308yUIIAglCCAIABQlBiAG" +
+    "JQYgBiUGIAYlBiAGABl/CmAKfwoARiUOIAolDiAKJQ4gCiUOIAolBSAFJQUgBSUFIAUlBSAFJQUgBQAKBRkBFAIUCBQEFAEUBBQQFAgUAhRwb3J8Ym9yfHdk" +
+    "dHxzd3x1cGRpADAxMjM0NTY3ODlBQkNERUYAiO6L7pHume6i7k5PTkV8TEFNUF9PUEVOfExBTVBfU0hPUlR8Tk9CUkt8V1NTX05PU0lHfFJFU0VUX0JPUnxS" +
+    "RVNFVF9XRFR8RUVfQ09SUlVQVABpZHxwaW5nfGdhbW1hfHN0YXR1c3xnZXR8c2V0fHNhdmV8cmV2ZXJ0fGRlZmF1bHRzfGJvb3R8c3RyZWFtfHByZXZpZXd8" +
+    "ZmF1bHRzAADKmjsA4fUFgJaYAEBCDwCghgEAECcAAOgDAABkAAAACgAAAAEAAAAQJ+gDZAAKAAEAAQIECBAAxQXJDgQS0yWBJgQqBQAAAAABAQECAwQEBQcI" +
+    "CQsNDhASFBcZHB8hJCgrLjI2OT1CRkpPVFleY2ludHqAhoyTmaCnrra9xc3V3eXu9v87ALAAJQFKAqjusO647sDuyO7R7tfu4O7p7vLu++4F7w/vGO8j7yzv" +
+    "CAAQAB8APgB9APoA9AHoA9AHoA9AHzXvOO877z7v0+7HGcsZ3xkAAA0OQe9N7wAAAQAAAAEAYO9p7wAAAgAAAAEQdu9p7wAAAgAAAAERgO9p7wAAAgAAAAET" +
+    "i+8AADwAeABaABABlu8AAAEAFAAFACACo+8AAAIAPAAKADADse8AAAUAeAAUADAEve/G7wAAAwABAAEF2u/l7wAAAQABAAEG8O/77wAAAQABAAELBPD77wAA" +
+    "AQABAAEMDvD77wAAAQABAAENF/AAAAAAPwAkAAMHIfAAAAAAPwAkAAMIKvAAAAAAWAIAAEgJMvA88AAAAQABAAEKTvBW8AAAAQABAAIOXfBW8AAAAQAAAAIP" +
+    "Y/AAAAAAZAAAAFAUa/AAAPQBuAvQB2QVdPAAAAoA0AeWAHQXgPBW8AAAAQAAAAIZifAAAAoA0AcyAHQaGewAAAoA0AcsAXQclPAAAAAAyAAUAIAeMOwAAAEA" +
+    "+gBkAIAfn/BW8AAAAQAAAAIgq/AAAAoAeAAeADAhu/AAAAAAUAAeAIAi0fBW8AAAAQABAAIj3PBW8AAAAQAAAAIk7fAAAAAAUAAAAEgl+PAG8QAAAgAAAAEm" +
+    "G/EAAB4AMgAyAJgnCe0k8QAABAAAAAEpQfFM8QAAAwABAAEqAAIAAgACAAL/////////////////////////////////////////////////////////////" +
+    "////////////////////////////////////////////////////////////////" };
+/* FW_RELEASE:end */
+const BOOT_APP = { 0x19: 0x200, 0x29: 0x300 };      // bootloader major version -> where it runs the application
+const STK_INSYNC = 0x14, STK_OK = 0x10, STK_EOP = 0x20, FLASH_PAGE = 128;
+const FWU = { busy: false, t: null, before: null, retry: false };
+const fwSleep = (ms) => new Promise((r) => setTimeout(r, ms));
+function verCmp(a, b) {                               // MAJOR.MINOR.PATCH; anything else counts as 0
+  const pa = String(a).split("."), pb = String(b).split(".");
+  for (let i = 0; i < 3; i++) { const x = parseInt(pa[i], 10) || 0, y = parseInt(pb[i], 10) || 0; if (x !== y) return x > y ? 1 : -1; }
+  return 0;
+}
+let fwImg = null;
+function fwImage() { return fwImg || (fwImg = Uint8Array.from(atob(FW_RELEASE.image), (c) => c.charCodeAt(0))); }
+function fwActions() { return FW_RELEASE && !S.demo ? [[`Update firmware to ${FW_RELEASE.version}`, () => fwUpdate()]] : []; }
+function fwOffer() {
+  if (!FW_RELEASE || S.demo || !S.connected) return "";
+  const c = verCmp(FW_RELEASE.version, S.id.fw);
+  if (c === 0) return `<div class="btnrow"><span class="fwok">Firmware up to date</span></div>`;
+  return `<div class="btnrow"><button class="small" id="btnFw">${c > 0 ? "Update firmware to " : "Install older firmware "}${esc(FW_RELEASE.version)}</button>` +
+    `<a href="${FW_NEWS}" target="_blank" rel="noopener">What's new</a></div>`;
+}
+const FW_NEWS = "https://github.com/lewisfab/blynx/blob/main/CHANGELOG.md";   /* written from firmware/RELEASES.md by tools/publish.ps1 */
+function fwAvailable() {                               // a newer release than the connected board's: the notice under the version
+  return !!(FW_RELEASE && !S.demo && S.connected && S.id && S.id.fw && !S.updating && verCmp(FW_RELEASE.version, S.id.fw) > 0);
+}
+function goFwUpdate(e) {                               // the notice: to the Controller panel's update button
+  if (e) e.preventDefault();
+  if (S.wiz) endWizard();
+  S.view = "settings"; render();
+  const b = $("btnFw"); if (!b) return;
+  const still = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+  b.scrollIntoView({ block: "center", behavior: still ? "auto" : "smooth" });
+  b.focus({ preventScroll: true });
+  b.classList.add("fwcall"); setTimeout(() => b.classList.remove("fwcall"), 2500);
+}
+
+class StkLink {                       // Optiboot's STK500 subset over the page's transport, in bytes
+  constructor(t) {
+    this.t = t; this.buf = []; this.wake = null; this.closed = false;
+    t.onData = null;
+    t.onBytes = (u) => { for (const x of u) this.buf.push(x); if (this.wake) this.wake(); };
+    t.onClose = () => { this.closed = true; if (this.wake) this.wake(); };
+  }
+  async read(n, ms) {
+    const end = Date.now() + ms;
+    while (this.buf.length < n) {
+      if (this.closed) throw new Error("disconnected");
+      const left = end - Date.now();
+      if (left <= 0) throw new Error("timeout");
+      await new Promise((r) => { this.wake = r; setTimeout(r, Math.min(left, 50)); });
+      this.wake = null;
+    }
+    return this.buf.splice(0, n);
+  }
+  async tx(bytes, reply = 0, ms = 1500) {
+    this.buf = [];
+    await this.t.writeBytes(Uint8Array.from([...bytes, STK_EOP]));
+    const r = await this.read(2 + reply, ms);
+    if (r[0] !== STK_INSYNC || r[r.length - 1] !== STK_OK) throw new Error("protocol");
+    return r.slice(1, -1);
+  }
+  async sync(tries) {
+    for (let i = 0; i < tries; i++) {
+      this.buf = [];
+      try {
+        await this.t.writeBytes(Uint8Array.from([0x30, STK_EOP]));
+        const r = await this.read(2, 300);
+        if (r[0] === STK_INSYNC && r[1] === STK_OK) return true;
+      } catch (e) { if (this.closed) throw e; }
+      await fwSleep(30);
+    }
+    return false;
+  }
+}
+
+function fwShow(title, text, o) {
+  o = o || {};
+  $("fwTitle").textContent = title; $("fwText").textContent = text;
+  const bar = $("fwBar"); bar.classList.toggle("hidden", o.progress === undefined);
+  if (o.progress !== undefined) fwProgress(o.progress);
+  const st = $("fwSteps"); st.innerHTML = ""; st.classList.toggle("hidden", !o.steps);
+  for (const s of o.steps || []) { const li = document.createElement("li"); li.textContent = s; st.appendChild(li); }
+  const box = $("fwBtns"); box.innerHTML = "";
+  for (const [label, fn, cls] of o.buttons || []) {
+    const b = document.createElement("button"); b.textContent = label; if (cls) b.className = cls; b.onclick = fn; box.appendChild(b);
+  }
+  if (!$("fwDlg").open) $("fwDlg").showModal();
+}
+function fwProgress(p, text) {
+  const bar = $("fwBar"); bar.firstElementChild.style.width = p.toFixed(1) + "%"; bar.setAttribute("aria-valuenow", Math.round(p));
+  if (text) $("fwText").textContent = text;
+}
+function fwClose() {
+  if (FWU.busy) return;
+  $("fwDlg").close(); S.updating = false;
+  if (!S.connected) { S.wantReconnect = true; connect(false); }
+  render();
+}
+
+async function fwUpdate() {
+  if (!FW_RELEASE || !S.connected || !S.board || S.demo || FWU.busy) return;
+  const cur = S.id.fw, rel = FW_RELEASE.version, c = verCmp(rel, cur);
+  const title = c < 0 ? "Install older firmware?" : c === 0 ? "Install this firmware again?" : "Update the firmware?";
+  let text = c > 0 ? `From ${cur} to ${rel}.` + (FW_RELEASE.note ? " " + FW_RELEASE.note : "") : c === 0 ? `This controller already has firmware ${rel}.` :
+    `This controller has newer firmware (${cur}) than this page carries (${rel}). The older firmware may not know all of your settings, so some can go back to their defaults. Only do this if you were asked to.`;
+  text += "\n\nFirst your settings are saved to a file on this computer. The update takes about 20 seconds: keep the USB cable plugged in and this page open. The lamps stay off meanwhile.";
+  if (Object.keys(S.edits).length) text += "\nYour unsaved changes are in that file too and can be put back afterwards.";
+  const go = await ask(title, text, [["Cancel", false], [c < 0 ? "Install older firmware" : c === 0 ? "Install again" : "Update", true, c < 0 ? "danger" : "primary"]]);
+  if (!go || !S.connected || !S.board) return;
+  FWU.before = { values: Object.assign({}, S.values), fw: cur };
+  exportFile();
+  FWU.busy = true; FWU.retry = false; S.updating = true;
+  fwShow("Updating the firmware", "Starting the update. Don't unplug the controller or close this page.", { progress: 0 });
+  const b = S.board;
+  try { await b.cmd("STREAM OFF", 800); } catch (e) {}
+  let r;
+  try { r = await b.cmd("BOOT", 2500); } catch (e) { r = { ok: false, final: "ERR " + e.message }; }
+  if (!r.ok) {
+    FWU.busy = false; S.updating = false;
+    const why = r.final.startsWith("ERR NOTNOW") ? friendlyErr(r.final) + " Turn off the turn signals, hazards and brake (and stop the vehicle), then try again."
+      : `The controller did not start its update mode (${r.final}).`;
+    fwShow("Update not started", why + " Nothing was changed.", { buttons: [["Close", fwClose, "primary"]] });
+    if (S.board === b) { try { await b.cmd("STREAM " + STREAM_MS); } catch (e) {} }
+    return;
+  }
+  const t = S.transport;                                // the page lets go of the board: the bootloader has the port
+  b.onLost = null; b.fail("updating");
+  S.board = null; S.connected = false; S.transport = null; S.status = null; S.wantReconnect = false;
+  render();
+  await fwSleep(150);                                   // reset, start-up time, bootloader start
+  await fwRun(t, 40);
+}
+
+async function fwRun(t, tries) {
+  FWU.busy = true; S.updating = true; FWU.t = t;
+  const link = new StkLink(t);
+  let stage = "sync";
+  try {
+    if (!await link.sync(tries)) throw new Error("nosync");
+    stage = "check";
+    const sig = await link.tx([0x75], 3);
+    if (sig[0] !== 0x1E || sig[1] !== 0x95 || sig[2] !== 0x22) throw new Error("signature");
+    const major = (await link.tx([0x41, 0x81], 1))[0];
+    if (BOOT_APP[major] !== FW_RELEASE.app) {
+      try { await link.tx([0x51]); } catch (e) {}       // leave: the controller restarts its own firmware
+      throw new Error(BOOT_APP[major] === undefined ? "unknownboot" : "oldboot");
+    }
+    stage = "write";
+    await link.tx([0x50]);
+    const img = fwImage(), n = img.length / FLASH_PAGE, base = FW_RELEASE.app;
+    const order = [0, ...Array.from({ length: n - 1 }, (_, i) => i + 1), 0];   // stub first, the real first page last
+    const stub = new Uint8Array(FLASH_PAGE).fill(0xFF); stub.set([0x0C, 0x94, 0x00, 0x00]);   // jmp 0x0000
+    const steps = order.length + n;
+    for (let k = 0; k < order.length; k++) {
+      const p = order[k], addr = base + p * FLASH_PAGE;
+      const data = k === 0 ? stub : img.subarray(p * FLASH_PAGE, (p + 1) * FLASH_PAGE);
+      await link.tx([0x55, addr & 0xFF, addr >> 8]);
+      await link.tx([0x64, 0x00, FLASH_PAGE, 0x46, ...data]);
+      fwProgress(100 * (k + 1) / steps, "Writing the firmware. Don't unplug the controller or close this page.");
+    }
+    stage = "verify";
+    for (let p = 0; p < n; p++) {
+      const addr = base + p * FLASH_PAGE;
+      await link.tx([0x55, addr & 0xFF, addr >> 8]);
+      const got = await link.tx([0x74, 0x00, FLASH_PAGE, 0x46], FLASH_PAGE, 2500);
+      for (let i = 0; i < FLASH_PAGE; i++) if (got[i] !== img[p * FLASH_PAGE + i]) throw new Error("verify");
+      fwProgress(100 * (order.length + p + 1) / steps, "Checking what was written. Don't unplug the controller or close this page.");
+    }
+    await link.tx([0x51]);                              // leave: the bootloader starts the new firmware
+  } catch (e) { return fwFailed(t, e.message, stage); }
+  try { await t.close(); } catch (e) {}
+  FWU.t = null; FWU.retry = false;
+  fwProgress(100, "Restarting the controller.");
+  await fwSleep(1500);
+  S.wantReconnect = true;
+  for (let i = 0; i < 4 && !S.connected; i++) { await connect(false); if (!S.connected) await fwSleep(700); }
+  FWU.busy = false; S.updating = false;
+  if (!S.connected) {
+    fwShow("Firmware installed", `Firmware ${FW_RELEASE.version} was written and checked, but the page could not reconnect. Click Connect.`, { buttons: [["Close", fwClose, "primary"]] });
+    return;
+  }
+  await fwAfter();
+}
+
+async function fwAfter() {
+  const before = FWU.before ? FWU.before.values : {};
+  const diff = Object.keys(before).filter((k) => S.metaBy[k] && k in S.values && S.values[k] !== before[k]);
+  const head = `The controller now runs firmware ${S.id.fw}.`;
+  if (!diff.length) { fwShow("Firmware updated", head + " Your settings are as before.", { buttons: [["Close", fwClose, "primary"]] }); return; }
+  fwShow("Firmware updated", head + ` ${diff.length} setting${diff.length === 1 ? " is" : "s are"} not as before the update: ` +
+    diff.map((k) => `${(FIELDS[k] || {}).label || k} (${showValue(k, S.values[k])}, was ${showValue(k, before[k])})`).join("; ") + ".",
+    { buttons: [["Keep as they are", fwClose], ["Put them back", async () => {
+      const res = await applySettings(Object.fromEntries(diff.map((k) => [k, before[k]])));
+      $("fwDlg").close();
+      toast(`Put back: ${res.ok} setting${res.ok === 1 ? "" : "s"}${res.failed.length ? ", " + res.failed.length + " refused" : ""}. Press Save to store them on the controller.`, res.failed.length > 0);
+      render();
+    }, "primary"]] });
+}
+
+async function fwFailed(t, why, stage) {
+  try { await t.close(); } catch (e) {}
+  FWU.t = null; FWU.busy = false;
+  if (why === "oldboot" || why === "unknownboot" || why === "signature") {
+    S.updating = false;
+    fwShow("Update not possible", (why === "oldboot"
+      ? "This controller has an older bootloader that cannot take this firmware over USB; it needs a one-time update with a programmer."
+      : why === "signature" ? "The chip on this port is not the expected one." : "This controller's bootloader is not known to this page.") +
+      " Nothing was changed: the controller restarts with its current firmware.", { buttons: [["Close", fwClose, "primary"]] });
+    return;
+  }
+  if (FWU.retry && stage === "sync") return fwRecovery("The controller did not answer in update mode.");   // no answer, or the port went away
+  const written = stage === "write" || stage === "verify";
+  fwShow("The update didn't finish", (written ? "The firmware was not completely written. " : "The controller did not answer in update mode. ") +
+    "Your controller is safe: it waits in update mode until an update completes. If the USB cable came out, plug it back in. Then click Retry.",
+    { buttons: [["Close", fwClose], ["Retry", fwRetry, "primary"]] });
+}
+
+function fwRecovery(lead) {
+  FWU.busy = false;
+  fwShow("Start the controller in update mode", lead + " Start it in update mode by hand:", {
+    steps: ["Disconnect the controller's 12 V supply.", "Unplug its USB cable.",
+      "Hold the hazard button (no hazard button: touch the HAZ wire to ground).",
+      "Plug the USB cable back in, then let go.", "Click Retry within 30 seconds."],
+    buttons: [["Close", fwClose], ["Retry", fwRetry, "primary"]] });
+}
+
+async function fwRetry() {
+  if (FWU.busy) return;
+  FWU.busy = true; FWU.retry = true; S.updating = true;
+  fwShow("Updating the firmware", "Looking for the controller in update mode.", { progress: 0 });
+  let t = null;
+  if (S.devUrl) {
+    try { t = new WsTransport(S.devUrl); await t.open(); } catch (e) { t = null; }
+  } else {
+    /* The port may still be coming back (a cable just plugged in takes a second or two to show
+       up): try the granted port for up to 8 s. The chooser only when no port was ever granted. */
+    const ports = await navigator.serial.getPorts();
+    if (!ports.length) { try { t = await SerialTransport.request(); await t.open(); } catch (e) { t = null; } }
+    for (const end = Date.now() + 8000; !t && Date.now() < end; await fwSleep(400)) {
+      try { t = await SerialTransport.granted(); if (t) await t.open(); } catch (e) { t = null; }
+    }
+  }
+  if (!t) { FWU.busy = false; return fwRecovery("The controller's USB port was not found."); }
+  await fwRun(t, 30);
 }
 
 /* ------------------------------------------------------------------ fault log (4.3, 5.5) */
@@ -2768,6 +3389,8 @@ function render() {
   c.className = S.connected ? (S.readOnly ? "ro" : "on") : (S.connecting || S.wantReconnect ? "wait" : "");
   $("connText").textContent = S.connecting ? "Connecting…" : S.connected ? (S.readOnly ? "Connected, read-only" : "Connected") : (S.wantReconnect ? "Disconnected, waiting…" : "Not connected");
   $("connFw").textContent = S.connected && S.id && S.id.fw ? "firmware " + S.id.fw : "";      // B16
+  $("fwAvail").hidden = !fwAvailable();
+  if (fwAvailable()) $("lnkFwAvail").textContent = `Firmware ${FW_RELEASE.version} available`;
   $("btnConnect").classList.toggle("hidden", S.connected);
   $("btnConnect").disabled = S.connecting || S.unsupported;
   $("btnConnectBig").disabled = S.connecting || S.unsupported;
@@ -3337,6 +3960,7 @@ function setupFooter() {
   gear.onclick = () => prefsOpen(!prefs.classList.contains("open"));
   document.addEventListener("click", (e) => { if (!prefs.contains(e.target)) prefsOpen(false); });
   document.addEventListener("keydown", (e) => { if (e.key === "Escape" && prefs.classList.contains("open")) { prefsOpen(false); gear.focus(); } });
+  $("lnkFwAvail").onclick = goFwUpdate;
   $("tabSettings").onclick = () => { if (S.laterBanner) { S.laterBanner(); S.laterBanner = null; } S.view = "settings"; render(); };
   $("tabHelp").onclick = () => { S.view = "help"; render(); window.scrollTo(0, 0); };
   $("goHelp").onclick = () => { S.view = "help"; render(); window.scrollTo(0, 0); };
@@ -3358,7 +3982,8 @@ function setupFooter() {
     const ans = await ask("Erase the fault log?", "The last 8 faults stored on the controller are erased. This cannot be undone.", [["Cancel", false], ["Erase", true, "danger"]]);
     if (ans) { await S.board.cmd("FAULTS CLEAR LOG"); refreshFaults(); }
   };
-  window.addEventListener("beforeunload", (e) => { if (isDirty()) { e.preventDefault(); e.returnValue = ""; } });
+  window.addEventListener("beforeunload", (e) => { if (isDirty() || S.updating) { e.preventDefault(); e.returnValue = ""; } });
+  $("fwDlg").addEventListener("cancel", (e) => { if (FWU.busy) e.preventDefault(); });   // no Escape mid-update
   window.addEventListener("pagehide", () => { if (S.transport) S.transport.close(); });
   setInterval(() => { if (S.connected && S.statusAt && Date.now() - S.statusAt > 3000) $("stAge").textContent = "no status for " + Math.round((Date.now() - S.statusAt) / 1000) + " s"; }, 1000);
   if (S.demo) { S.wantReconnect = true; connect(true); }
