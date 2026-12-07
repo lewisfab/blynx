@@ -1132,7 +1132,7 @@ ol.steps li::before { content: counter(s); display: grid; place-items: center; w
 const SUPPORTED_MAJORS = [1, 2];   // 1: the board answers META; 2 (rev 33): the page carries the table
 /* The page's version, shown in the footer. "dev" in the repository; tools/publish.ps1 writes
  * "<yyyy-mm-dd> <short commit hash>" into the copy it publishes (never into this file). */
-const PAGE_VERSION = "2026-12-07 f832163";
+const PAGE_VERSION = "2026-12-07 e940ac6";
 const LATEST_URL = "https://lewisfab.github.io/blynx/", SOURCE_URL = "https://github.com/lewisfab/blynx";
 const ISSUE_URL = SOURCE_URL + "/issues/new";
 const CH340 = { usbVendorId: 0x1A86, usbProductId: 0x7523 };
@@ -1404,7 +1404,7 @@ function fmtDist(m) { return imperial() ? `${Math.round(m / 0.3048)} feet` : `${
 const S = {
   transport: null, board: null, connected: false, connecting: false, readOnly: false,
   id: null, meta: [], metaBy: {}, values: {}, gamma: [], status: null, statusAt: 0,
-  faults: [], edits: {}, saved: {}, brkDismissed: false, lostEdits: null, devUrl: null, wantReconnect: false,
+  faults: [], edits: {}, saved: {}, brkDismissed: false, fwNotNow: false, lostEdits: null, devUrl: null, wantReconnect: false,
   view: "settings", wiz: null, wizardShown: false, vehicle: null, bad: {}, refused: {}, lastPpr: null, unsupported: false,
 };
 const v = (k) => S.values[k];
@@ -1768,7 +1768,7 @@ async function connect(fresh) {
   }
   if (S.board !== b) { await t.close(); return; }
   clearBanner("conn"); clearBanner("lost");
-  S.connected = true; S.connecting = false; S.wantReconnect = true; S.brkDismissed = false;
+  S.connected = true; S.connecting = false; S.wantReconnect = true; S.brkDismissed = false; S.fwNotNow = false;
   if (!S.readOnly && !S.wizardShown && !(S.lostEdits && Object.keys(S.lostEdits).length)) { S.wizardShown = true; startWizard(); }
   render();
   if (S.lostEdits && Object.keys(S.lostEdits).length && !S.readOnly) offerResend();
@@ -1787,9 +1787,8 @@ async function handshake() {
   S.readOnly = !SUPPORTED_MAJORS.includes(major);
   if (S.readOnly) {
     const newer = major > Math.max(...SUPPORTED_MAJORS);
-    banner("ro", "b-warn", `Read-only: this controller's firmware speaks a newer or older language (protocol ${S.id.proto}) than this page (${SUPPORTED_MAJORS.join(", ")}.x). ` +
-      (newer ? "The firmware is newer: get the newer version of this page." : "The page is newer: update the controller's firmware.") + " Nothing is changed on the controller.",
-      newer ? [] : fwActions());
+    if (newer) banner("ro", "b-warn", `Read-only: this controller's firmware speaks a newer language (protocol ${S.id.proto}) than this page (${SUPPORTED_MAJORS.join(", ")}.x): get the newer version of this page. Nothing is changed on the controller.`);
+    else banner("ro", "b-bad", `Firmware update required: this controller's firmware speaks an older language (protocol ${S.id.proto}) than this page (${SUPPORTED_MAJORS.join(", ")}.x). Until it is updated the page only shows its settings; nothing is changed on the controller.`, fwActions());
   } else clearBanner("ro");
   /* protocol 2 (rev 33): the page carries the settings table; the board names it (meta=) */
   S.metaLocal = major >= 2;
@@ -1798,8 +1797,9 @@ async function handshake() {
     const newer = +S.id.meta > META_VERSION || !S.id.meta;
     banner("ro", "b-warn", newer
       ? `Update the setup page: this controller's firmware has settings this page does not know yet (settings table ${S.id.meta || "?"}, this page knows ${META_VERSION}). Reload this page, or open the latest version at ${LATEST_URL}. Nothing is changed on the controller.`
-      : `Update the controller's firmware: it uses an older settings table (${S.id.meta}) than this setup page (${META_VERSION}). Nothing is changed on the controller.`,
+      : `Firmware update required: this controller's firmware uses an older settings table (${S.id.meta}) than this setup page (${META_VERSION}). Until it is updated the page only shows its settings; nothing is changed on the controller.`,
       newer ? [] : fwActions());
+    if (!newer) BANNERS.ro.cls = "b-bad";
   }
   const g = await b.cmd("GET");
   S.values = {}; S.bad = {};
@@ -1906,6 +1906,11 @@ function renderBanners() {
     t += " If no lamp is connected to BRK, turn off “Brake lamp on BRK”.";
     list.push(["brk", { cls: "b-bad", text: t, actions: [["Dismiss until reconnect", () => { S.brkDismissed = true; renderBanners(); }]] }]);
   }
+  const ft = fwTier();
+  if (ft && ft.tier === "required") list.push(["fw", { cls: "b-bad", text: `Firmware update required (${FW_RELEASE.version}): ${ft.notes.join(" ")}`, actions: fwActions() }]);
+  else if (ft && ft.tier === "recommended" && !S.fwNotNow)
+    list.push(["fw", { cls: "b-warn", text: `Firmware update recommended (${FW_RELEASE.version}): ${ft.notes.join(" ")}`,
+      actions: [...fwActions(), ["Not now", () => { S.fwNotNow = true; renderBanners(); }]] }]);
   for (const [id, b] of list) {
     const d = document.createElement("div"); d.className = b.cls; d.dataset.banner = id;
     if (b.cls === "b-bad") d.setAttribute("role", "alert");
@@ -2696,6 +2701,10 @@ function renderBoard() {
 /* FW_RELEASE:begin (tools/embed_fw.py writes this block) */
 const FW_RELEASE = { version: "0.4.2", date: "2026-12-04", tier: "optional", note: "Firmware updates from the setup page. No change to how the controller works.",
   app: 0x300, boot: 0x29, length: 29568, sha256: "1671df12e7571e3834a2c4781b30e53263394f5504c26ae7653109dbdbaacb46",
+  history: [
+    {"version": "0.4.2", "date": "2026-12-04", "tier": "optional", "note": "Firmware updates from the setup page. No change to how the controller works."},
+    {"version": "0.4.0", "date": "2026-12-04", "tier": "optional", "note": "Safety strobe: left, right, then all lamps with the brake lamp; Burst is now Split Strobe."},
+  ],
   image: "PcAAAGHAAABfwAAADJRYMVvAAAAMlGMxV8AAAFXAAAAMlGowDJSBME/AAABNwAAAS8AAAAyUvjEMlJswRcAAAEPAAABBwAAAP8AAAD3AAAAMlJsvOcAAAAyU" +
     "LzA1wAAAM8AAADHAAAAvwAAADJRuMQyUlzEpwAAAJ8AAABEkH77P782/3+Pev4CRAQGA/fzPiO2V4IS/kJMAARjjoOC44+rh9ucCwAWQDZKoMLEH2fct46jg" +
     "uOMBwB2SqTmyB+H3DpQlMgyU9DWbz8+T35MgkXk6MJF6OsCRdzrQkXg6IyuJ8UCRfzpQkYA6KuAkn/ABJZ/wDREkwJF7OtCRfDroF/kHAPVgkYE6cJGCOiaf" +
@@ -3048,6 +3057,16 @@ function fwOffer() {
 const FW_NEWS = "https://github.com/lewisfab/blynx/blob/main/CHANGELOG.md";   /* written from firmware/RELEASES.md by tools/publish.ps1 */
 function fwAvailable() {                               // a newer release than the connected board's: the notice under the version
   return !!(FW_RELEASE && !S.demo && S.connected && S.id && S.id.fw && !S.updating && verCmp(FW_RELEASE.version, S.id.fw) > 0);
+}
+const FW_TIERS = ["optional", "recommended", "required"];
+function fwTier() {
+  /* How urgent the page's firmware is for the connected controller: the highest tier among the
+     releases it lacks (newer than its firmware, up to the page's), with those releases' notes,
+     newest first. A board several releases behind is told about a required release it skipped. */
+  if (!fwAvailable() || S.readOnly) return null;
+  const missing = (FW_RELEASE.history || []).filter((h) => verCmp(h.version, S.id.fw) > 0 && verCmp(h.version, FW_RELEASE.version) <= 0);
+  const top = missing.reduce((m, h) => Math.max(m, FW_TIERS.indexOf(h.tier)), 0);
+  return { tier: FW_TIERS[top], notes: missing.filter((h) => FW_TIERS.indexOf(h.tier) === top).map((h) => h.note) };
 }
 function goFwUpdate(e) {                               // the notice: to the Controller panel's update button
   if (e) e.preventDefault();
@@ -3993,7 +4012,7 @@ function setupFooter() {
     if (/^h-[\w-]+$/.test(hash) && document.querySelector("#viewHelp #" + hash)) goHelpAt(hash);
     else if (hash === "instructions") { S.view = "help"; render(); window.scrollTo(0, 0); tocUpdate(); } };
   hashGo(); window.addEventListener("hashchange", hashGo);
-  window.__tsc = { S, commit, setRaw: (k, x) => commit(k, String(x), { nocheck: true }), startWizard, hazAnswer, brkAnswer, friendlyErr, refreshFields };
+  window.__tsc = { S, render, fwTier, commit, setRaw: (k, x) => commit(k, String(x), { nocheck: true }), startWizard, hazAnswer, brkAnswer, friendlyErr, refreshFields };
 })();
 </script>
 </body>
