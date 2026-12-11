@@ -1132,7 +1132,7 @@ ol.steps li::before { content: counter(s); display: grid; place-items: center; w
 const SUPPORTED_MAJORS = [1, 2];   // 1: the board answers META; 2 (rev 33): the page carries the table
 /* The page's version, shown in the footer. "dev" in the repository; tools/publish.ps1 writes
  * "<yyyy-mm-dd> <short commit hash>" into the copy it publishes (never into this file). */
-const PAGE_VERSION = "2026-12-08 7add5a0";
+const PAGE_VERSION = "2026-12-11 d640d4a";
 const LATEST_URL = "https://lewisfab.github.io/blynx/", SOURCE_URL = "https://github.com/lewisfab/blynx";
 const ISSUE_URL = SOURCE_URL + "/issues/new";
 const CH340 = { usbVendorId: 0x1A86, usbProductId: 0x7523 };
@@ -2470,7 +2470,7 @@ async function wizGo(i, focus) {
  * rear-indicator line has no Change link (that setting stays under all settings). */
 function reviewItems() {
   const out = [], m = moto();
-  out.push(["vehicle", { car: "Vehicle: car or truck.", moto: "Vehicle: motorcycle." }[S.vehicle] || "Vehicle: not chosen."]);
+  out.push(["vehicle", { car: "Vehicle: car, truck or UTV.", moto: "Vehicle: motorcycle." }[S.vehicle] || "Vehicle: not chosen."]);
   out.push(["switch", `Turn switch: ${v("switch.mode") === "latching" ? "latching switch (the signal follows the switch)"
     : "momentary switch (a tap starts a signal that switches itself off)"}.`]);
   out.push(["haz", hazAnswer() === "gnd" ? "Hazard button wired to ground: hazards work with the ignition off too."
@@ -2530,7 +2530,7 @@ function renderWizard() {
   if (step === "vehicle") {
     h("What are you fitting it to?", "This sets sensible starting answers and pictures for the next steps. Anything else: pick the closer one and change the answers, or skip to all settings.");
     body.appendChild(choiceButtons(S.vehicle || "car", [
-      ["car", "Car or truck", "Steering-column turn switch, separate or combined rear lamps, brake lamps on BRK.", art("car-side", { label: "A car, side view" })],
+      ["car", "Car, truck or UTV", "A turn switch on the steering column or dash, separate or combined rear lamps, brake lamps on BRK. UTVs and side-by-sides too.", art("car-side", { label: "A car, side view" })],
       ["moto", "Motorcycle", "Handlebar buttons, four amber indicators, a red tail/brake lamp on BRK.", art("moto-side", { label: "A motorcycle, side view" })]], pickVehicle));
   } else if (step === "switch") {
     h("Turn signal switch", "What kind of turn signal switch does the vehicle have?");
@@ -3713,7 +3713,7 @@ function padMap(k, cap) {
 }
 /* the example installations' quick-setup answers, step by step in the quick setup's own order and words */
 const QS = {
-  car: [["vehicle", "Car or truck"], ["switch", "Latching switch"], ["haz", "Yes, wired to ground"], ["rear", "Combined red lamps"],
+  car: [["vehicle", "Car, truck or UTV"], ["switch", "Latching switch"], ["haz", "Yes, wired to ground"], ["rear", "Combined red lamps"],
     ["brk", "Yes, on BRK"], ["lamps", "LED", " or Incandescent for each lamp, as fitted"], ["run", "On with the LIGHTS input"], ["wss", "No"]],
   moto: [["vehicle", "Motorcycle"], ["switch", "Handlebar push buttons"], ["haz", "No button"], ["brk", "Yes, on BRK"], ["lamps", "LED", " for the indicators and the tail/brake lamp"], ["run", "Off"],
     ["wss", "Yes", ", then the tire circumference and 1 pulse per wheel turn"]],
@@ -3727,7 +3727,7 @@ const HELP_HTML = () => `<div class="hgrid">
 <nav class="toc" aria-label="Contents"><b>Instructions</b><ol>${TOC.map(([id, t], i) => `<li><a href="#${id}"><span>${String(i + 1).padStart(2, "0")}</span>${t}</a></li>`).join("")}</ol></nav>
 <article>
 <h1>Instructions</h1>
-<p class="lede">Blynx is a turn signal and brake controller for kit cars and custom motorcycles: self-canceling turn signals, hazards, brake lights with a backup circuit, running lights and lamp-out warnings, set up over USB.</p>
+<p class="lede">Blynx is a turn signal and brake controller for UTVs and side-by-sides, kit cars and custom motorcycles: self-canceling turn signals, hazards, brake lights with a backup circuit, running lights and lamp-out warnings, set up over USB.</p>
 <p>How to wire the controller, set it up over USB, and what to check when something does not work. Every wire pad has its name printed next to it on the board (+12V, GND, FL, BRK, L, BRAKE, ...); this page uses the same names.</p>
 <p class="fresh" data-fresh>These instructions assume the lighting is wired from scratch.</p>
 
@@ -3811,6 +3811,7 @@ ${fig(wireSvg("sensor-reed"), "<b>Reed switch:</b> one wire to WSS, the other to
 ${qsLine("car")}</ul>
 <p class="note">${icon("info")}<span>No third brake light? Answer "No third brake light" so the controller does not report it missing. With combined rear lamps, fitting one is strongly recommended: it is the brake light that still works if the controller fails.</span></p></div></div>
 ${padMap("car", "The car example, pad by pad: each wire's number on the board matches its row in the list.")}
+<p><b>UTV or side-by-side:</b> choose "Car, truck or UTV" in the quick setup and wire it like the car example. A turn signal lever or a dash toggle that stays where you put it is a latching switch; buttons that spring back are momentary. Red rear lamps that flash for turning and light up for braking are combined rear lamps; separate amber rear indicators are separate. Any brake lamp the controller runs goes on BRK, as on a car: a third brake light with combined rear lamps, or all the brake lights with separate rear lamps.</p>
 <div class="example"><div class="pic">${art("moto-side", { label: "A motorcycle, side view" })}</div><div>
 <h3>Motorcycle with a momentary switch and amber indicators</h3>
 <ul><li>Handlebar left and right push buttons to L and R (buttons to ground or to +12 V both work); the front and rear brake switches together to BRAKE (+12 V switched); ignition to IGN. No hazard button: press left and right together.</li>
@@ -3930,7 +3931,7 @@ function issueDetails() {
     lines.push("Faults now: " + (f.length ? f.join(", ") : "none"));
   } else lines.push("Controller: not connected");
   if (S.demo) lines.push("Mode: demo");
-  lines.push("Vehicle: " + (S.vehicle && VEHICLES[S.vehicle] ? (S.vehicle === "moto" ? "motorcycle" : "car") : "not chosen"));
+  lines.push("Vehicle: " + (S.vehicle && VEHICLES[S.vehicle] ? (S.vehicle === "moto" ? "motorcycle" : "car, truck or UTV") : "not chosen"));
   lines.push("Browser: " + shortAgent());
   return lines;
 }
