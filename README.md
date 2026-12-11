@@ -15,7 +15,7 @@
   <a href="https://github.com/lewisfab/blynx/issues/new/choose">Report a problem</a>
 </p>
 
-Blynx is a turn signal and brake controller for kit cars and custom motorcycles:
+Blynx is a turn signal and brake controller for UTVs and side-by-sides, kit cars and custom motorcycles:
 turn signals that cancel themselves by distance (with a wheel-speed sensor) or by time, hazards,
 brake lights with a backup circuit, running lights and lamp-out warnings, set up over USB.
 
@@ -74,8 +74,8 @@ to the controller directly over USB-C (Web Serial). You can also save it and ope
 
 Quick setup walks through the vehicle, switches and lamps one step at a time:
 
-<img src="assets/setup-light.png#gh-light-mode-only" alt="Quick setup, step 1: choose a car or truck, or a motorcycle">
-  <img src="assets/setup-dark.png#gh-dark-mode-only" alt="Quick setup, step 1: choose a car or truck, or a motorcycle">
+<img src="assets/setup-light.png#gh-light-mode-only" alt="Quick setup, step 1: choose a car, truck or UTV, or a motorcycle">
+  <img src="assets/setup-dark.png#gh-dark-mode-only" alt="Quick setup, step 1: choose a car, truck or UTV, or a motorcycle">
 
 All settings, with the controller's live status beside them:
 
